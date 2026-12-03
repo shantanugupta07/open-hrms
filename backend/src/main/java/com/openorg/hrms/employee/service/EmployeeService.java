@@ -67,6 +67,19 @@ public class EmployeeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found: " + id));
     }
 
+    @Transactional(readOnly = true)
+    public Employee findEntityByUserId(UUID userId) {
+        return employeeRepository.findByUserId(userId)
+                .orElseThrow(() -> new BusinessRuleException("No employee profile is linked to this user account."));
+    }
+
+    @Transactional(readOnly = true)
+    public List<UUID> findDirectReportIds(UUID managerEmployeeId) {
+        return employeeRepository.findByReportingManagerId(managerEmployeeId).stream()
+                .map(Employee::getId)
+                .toList();
+    }
+
     @Transactional
     public Employee createEntity(CreateEmployeeRequest request) {
         String code = request.employeeCode().trim().toUpperCase();

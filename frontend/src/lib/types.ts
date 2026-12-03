@@ -153,3 +153,80 @@ export interface AttendanceLog {
   notes: string | null;
   regularizedByName: string | null;
 }
+
+export type ProjectType = 'TIME_AND_MATERIALS' | 'FIXED_PRICE' | 'RETAINER' | 'NON_BILLABLE';
+export type ProjectStatus = 'PLANNED' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED';
+export type TimesheetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'INVOICED';
+
+export interface Client {
+  id: string;
+  code: string;
+  name: string;
+  contactName: string | null;
+  contactEmail: string | null;
+  billingCurrency: string;
+  billingAddress: string | null;
+  active: boolean;
+}
+
+export interface Project {
+  id: string;
+  clientId: string;
+  clientCode: string;
+  clientName: string;
+  billingCurrency: string;
+  code: string;
+  name: string;
+  projectType: ProjectType;
+  defaultHourlyRate: number;
+  startDate: string | null;
+  endDate: string | null;
+  status: ProjectStatus;
+}
+
+export interface ProjectAllocation {
+  id: string;
+  projectId: string;
+  projectCode: string;
+  projectName: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  roleOnProject: string | null;
+  overrideHourlyRate: number | null;
+  effectiveHourlyRate: number;
+  billingCurrency: string;
+  allocationPercent: number;
+  startDate: string | null;
+  endDate: string | null;
+  active: boolean;
+}
+
+export interface TimesheetEntry {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  projectId: string;
+  projectCode: string;
+  projectName: string;
+  clientName: string;
+  workDate: string;
+  taskSummary: string;
+  hours: number;
+  billable: boolean;
+  status: TimesheetStatus;
+  reviewerName: string | null;
+  reviewComment: string | null;
+  reviewedAt: string | null;
+}
+
+export interface WeeklyTimesheetSummary {
+  weekStart: string;
+  weekEnd: string;
+  totalHours: number;
+  billableHours: number;
+  nonBillableHours: number;
+  billableRatioPercent: number;
+  entries: TimesheetEntry[];
+}

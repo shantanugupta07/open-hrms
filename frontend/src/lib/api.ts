@@ -2,6 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type {
   AttendanceLog,
   AuthResponse,
+  Client,
   Department,
   DepartmentTreeNode,
   Designation,
@@ -13,9 +14,16 @@ import type {
   LeaveRequest,
   LeaveType,
   OrgTreeNode,
+  Project,
+  ProjectAllocation,
+  ProjectStatus,
+  ProjectType,
   RoleName,
   SystemInfo,
+  TimesheetEntry,
+  TimesheetStatus,
   User,
+  WeeklyTimesheetSummary,
 } from './types';
 
 export const API_ORIGIN = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8090';
@@ -267,3 +275,75 @@ export const regularizeAttendance = (payload: {
   checkOutAt: string;
   notes?: string;
 }) => api.post<AttendanceLog>('/attendance/regularize', payload).then((r) => r.data);
+
+// Clients, Projects & Allocations
+export const fetchClients = () => api.get<Client[]>('/clients').then((r) => r.data);
+export const createClient = (payload: {
+  code: string;
+  name: string;
+  contactName?: string;
+  contactEmail?: string;
+  billingCurrency?: string;
+  billingAddress?: string;
+}) => api.post<Client>('/clients', payload).then((r) => r.data);
+
+export const fetchProjects = () => api.get<Project[]>('/projects').then((r) => r.data);
+export const fetchMyProjects = () => api.get<Project[]>('/projects/my').then((r) => r.data);
+export const createProject = (payload: {
+  clientId: string;
+  code: string;
+  name: string;
+  projectType: ProjectType;
+  defaultHourlyRate: number;
+  startDate?: string;
+  endDate?: string;
+  status?: ProjectStatus;
+}) => api.post<Project>('/projects', payload).then((r) => r.data);
+
+export const fetchProjectAllocations = (projectId: string) =>
+  api.get<ProjectAllocation[]>(`/projects/${projectId}/allocations`).then((r) => r.data);
+
+export const assignProjectEmployee = (
+  projectId: string,
+  payload: {
+    employeeId: string;
+    roleOnProject?: string;
+    overrideHourlyRate?: number | null;
+    allocationPercent?: number;
+  },
+) => api.post<ProjectAllocation>(`/projects/${projectId}/allocations`, payload).then((r) => r.data);
+
+// Timesheets
+export const fetchMyWeeklyTimesheet = (weekStart?: string) =>
+  api
+    .get<WeeklyTimesheetSummary>('/timesheets/my', { params: weekStart ? { weekStart } : {} })
+    .then((r) => r.data);
+
+export const createTimesheetEntry = (payload: {
+  projectId: string;
+  workDate: string;
+  taskSummary: string;
+  hours: number;
+  billable: boolean;
+}) => api.post<TimesheetEntry>('/timesheets', payload).then((r) => r.data);
+
+export const deleteTimesheetEntry = (id: string) =>
+  api.delete(`/timesheets/${id}`).then(() => undefined);
+
+export const submitTimesheetWeek = (weekStart?: string) =>
+  api
+    .post<TimesheetEntry[]>('/timesheets/submit-week', null, {
+      params: weekStart ? { weekStart } : {},
+    })
+    .then((r) => r.data);
+
+export const fetchTeamTimesheets = (status?: TimesheetStatus | '') =>
+  api
+    .get<TimesheetEntry[]>('/timesheets/team', { params: status ? { status } : {} })
+    .then((r) => r.data);
+
+export const approveTimesheet = (id: string, comment?: string) =>
+  api.post<TimesheetEntry>(`/timesheets/${id}/approve`, { comment }).then((r) => r.data);
+
+export const rejectTimesheet = (id: string, comment?: string) =>
+  api.post<TimesheetEntry>(`/timesheets/${id}/reject`, { comment }).then((r) => r.data);

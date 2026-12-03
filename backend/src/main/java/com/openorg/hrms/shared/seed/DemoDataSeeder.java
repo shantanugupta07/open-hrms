@@ -15,12 +15,20 @@ import com.openorg.hrms.employee.service.AttendanceService;
 import com.openorg.hrms.employee.service.EmployeeService;
 import com.openorg.hrms.employee.service.HolidayService;
 import com.openorg.hrms.employee.service.LeaveService;
+import com.openorg.hrms.project.dto.ProjectDtos.*;
+import com.openorg.hrms.project.dto.TimesheetDtos.TimesheetEntryRequest;
+import com.openorg.hrms.project.model.*;
+import com.openorg.hrms.project.service.ClientService;
+import com.openorg.hrms.project.service.ProjectService;
+import com.openorg.hrms.project.service.TimesheetService;
 import com.openorg.hrms.user.model.RoleName;
 import com.openorg.hrms.user.service.UserService;
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -32,7 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Optional demo data seeder controlled by SEED_DEMO_DATA=true.
- * Idempotently seeds Phase 1 (org, users, employees) and Phase 2 (holidays, leave balances, sample leave & attendance).
+ * Idempotently seeds Phases 1-3 demo data.
  */
 @Component
 @ConditionalOnProperty(name = "app.seed-demo-data", havingValue = "true")
@@ -48,6 +56,9 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final HolidayService holidayService;
     private final LeaveService leaveService;
     private final AttendanceService attendanceService;
+    private final ClientService clientService;
+    private final ProjectService projectService;
+    private final TimesheetService timesheetService;
 
     public DemoDataSeeder(
             UserService userService,
@@ -57,7 +68,10 @@ public class DemoDataSeeder implements CommandLineRunner {
             EmployeeRepository employeeRepository,
             HolidayService holidayService,
             LeaveService leaveService,
-            AttendanceService attendanceService) {
+            AttendanceService attendanceService,
+            ClientService clientService,
+            ProjectService projectService,
+            TimesheetService timesheetService) {
         this.userService = userService;
         this.departmentService = departmentService;
         this.designationService = designationService;
@@ -66,6 +80,9 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.holidayService = holidayService;
         this.leaveService = leaveService;
         this.attendanceService = attendanceService;
+        this.clientService = clientService;
+        this.projectService = projectService;
+        this.timesheetService = timesheetService;
     }
 
     @Override
@@ -73,6 +90,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     public void run(String... args) {
         seedPhase1IfEmpty();
         seedPhase2IfEmpty();
+        seedPhase3IfEmpty();
     }
 
     private void seedPhase1IfEmpty() {
@@ -165,27 +183,96 @@ public class DemoDataSeeder implements CommandLineRunner {
             attendanceService.seedAttendanceIfAbsent(emp, yesterday, checkIn, checkOut);
         }
 
-        // Seed one sample pending leave request from Alice so managers see an active approval item
-        employeeRepository.findByWorkEmailIgnoreCase("alice@openorg.com").ifPresent(alice -> {
-            leaveService.listLeaveTypes().stream()
-                    .filter(lt -> "ANNUAL".equalsIgnoreCase(lt.code()))
-                    .findFirst()
-                    .ifPresent(annual -> {
-                        LocalDate nextMonday = nextWeekday(LocalDate.now(ZoneOffset.UTC).plusDays(7));
-                        LocalDate nextTuesday = nextMonday.plusDays(1);
-                        if (nextTuesday.getYear() == nextMonday.getYear()) {
-                            leaveService.applyLeaveForEmployee(alice, new LeaveDtos.ApplyLeaveRequest(
-                                    annual.id(), nextMonday, nextTuesday, "Family trip"));
-                        }
-                    });
-        });
+        employeeRepository.findByWorkEmailIgnoreCase("alice@openorg.com").ifPresent(alice ->
+                leaveService.listLeaveTypes().stream()
+                        .filter(lt -> "ANNUAL".equalsIgnoreCase(lt.code()))
+                        .findFirst()
+                        .ifPresent(annual -> {
+                            LocalDate nextMonday = LocalDate.now(ZoneOffset.UTC)
+                                    .plusDays(7)
+                                    .with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+                            LocalDate nextTuesday = nextMonday.plusDays(1);
+                            if (nextTuesday.getYear() == nextMonday.getYear()) {
+                                leaveService.applyLeaveForEmployee(alice, new LeaveDtos.ApplyLeaveRequest(
+                                        annual.id(), nextMonday, nextTuesday, "Family trip"));
+                            }
+                        }));
     }
 
-    private LocalDate nextWeekday(LocalDate date) {
-        LocalDate d = date;
-        while (d.getDayOfWeek() != DayOfWeek.MONDAY) {
-            d = d.plusDays(1);
+    private void seedPhase3IfEmpty() {
+        if (clientService.countClients() > 0) {
+            return;
         }
-        return d;
+
+        log.info("SEED_DEMO_DATA=true — seeding Phase 3 clients, projects, rate cards, and sample timesheets...");
+
+        Client acme = clientService.createEntity(new ClientRequest(
+                "ACME", "Acme Corp", "Sarah Jenkins", "billing@acme.example",
+                "USD", "100 Market St, San Francisco, CA", true));
+        Client globex = clientService.createEntity(new ClientRequest(
+                "GLOBEX", "Globex Systems", "Lukas Weber", "ap@globex.example",
+                "EUR", "Friedrichstrasse 42, Berlin", true));
+
+        Project acmeCloud = projectService.createEntity(new ProjectRequest(
+                acme.getId(), "ACME-CLOUD", "Acme Cloud Migration",
+                ProjectType.TIME_AND_MATERIALS, new BigDecimal("120.00"),
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), ProjectStatus.ACTIVE));
+        Project globexPortal = projectService.createEntity(new ProjectRequest(
+                globex.getId(), "GLOBEX-WEB", "Globex Customer Portal",
+                ProjectType.TIME_AND_MATERIALS, new BigDecimal("110.00"),
+                LocalDate.of(2026, 2, 1), LocalDate.of(2026, 12, 31), ProjectStatus.ACTIVE));
+        Project internalRd = projectService.createEntity(new ProjectRequest(
+                acme.getId(), "INT-PLAT", "Internal Platform R&D",
+                ProjectType.NON_BILLABLE, BigDecimal.ZERO,
+                LocalDate.of(2026, 1, 1), null, ProjectStatus.ACTIVE));
+
+        Employee alice = employeeRepository.findByWorkEmailIgnoreCase("alice@openorg.com").orElse(null);
+        Employee bob = employeeRepository.findByWorkEmailIgnoreCase("bob@openorg.com").orElse(null);
+        Employee rohan = employeeRepository.findByWorkEmailIgnoreCase("manager@openorg.com").orElse(null);
+
+        LocalDate weekStart = LocalDate.now(ZoneOffset.UTC).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+
+        if (alice != null) {
+            // Alice has an employee-specific override rate ($140/hr vs project default $120/hr)
+            projectService.assignEmployee(acmeCloud.getId(), new AllocationRequest(
+                    alice.getId(), "Senior Backend Engineer", new BigDecimal("140.00"), 80,
+                    LocalDate.of(2026, 1, 1), null, true));
+            projectService.assignEmployee(internalRd.getId(), new AllocationRequest(
+                    alice.getId(), "Platform Contributor", null, 20,
+                    LocalDate.of(2026, 1, 1), null, true));
+
+            timesheetService.createEntryForEmployee(alice, new TimesheetEntryRequest(
+                    acmeCloud.getId(), weekStart, "API gateway migration & load testing",
+                    new BigDecimal("6.50"), true), true, TimesheetStatus.APPROVED);
+            timesheetService.createEntryForEmployee(alice, new TimesheetEntryRequest(
+                    internalRd.getId(), weekStart, "Internal CI pipeline optimization",
+                    new BigDecimal("1.50"), false), true, TimesheetStatus.APPROVED);
+            timesheetService.createEntryForEmployee(alice, new TimesheetEntryRequest(
+                    acmeCloud.getId(), weekStart.plusDays(1), "Database sharding benchmark",
+                    new BigDecimal("8.00"), true), true, TimesheetStatus.SUBMITTED);
+        }
+
+        if (bob != null) {
+            // Bob uses project default rate ($120/hr on ACME-CLOUD)
+            projectService.assignEmployee(acmeCloud.getId(), new AllocationRequest(
+                    bob.getId(), "Software Engineer", null, 50,
+                    LocalDate.of(2026, 1, 1), null, true));
+            projectService.assignEmployee(globexPortal.getId(), new AllocationRequest(
+                    bob.getId(), "Frontend Engineer", new BigDecimal("115.00"), 50,
+                    LocalDate.of(2026, 2, 1), null, true));
+
+            timesheetService.createEntryForEmployee(bob, new TimesheetEntryRequest(
+                    acmeCloud.getId(), weekStart, "Terraform modules for staging cluster",
+                    new BigDecimal("4.00"), true), true, TimesheetStatus.APPROVED);
+            timesheetService.createEntryForEmployee(bob, new TimesheetEntryRequest(
+                    globexPortal.getId(), weekStart.plusDays(1), "Portal dashboard charts implementation",
+                    new BigDecimal("7.00"), true), true, TimesheetStatus.SUBMITTED);
+        }
+
+        if (rohan != null) {
+            projectService.assignEmployee(acmeCloud.getId(), new AllocationRequest(
+                    rohan.getId(), "Engagement Lead", new BigDecimal("160.00"), 40,
+                    LocalDate.of(2026, 1, 1), null, true));
+        }
     }
 }

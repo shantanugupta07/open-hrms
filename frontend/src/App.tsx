@@ -9,6 +9,9 @@ import { EmployeeProfilePage } from './pages/EmployeeProfilePage';
 import { EmployeesPage } from './pages/EmployeesPage';
 import { LoginPage } from './pages/LoginPage';
 import { OrgTreePage } from './pages/OrgTreePage';
+import { ProjectsPage } from './pages/ProjectsPage';
+import { TimesheetApprovalsPage } from './pages/TimesheetApprovalsPage';
+import { TimesheetsPage } from './pages/TimesheetsPage';
 import { UsersPage } from './pages/UsersPage';
 
 function ProtectedShell() {
@@ -38,6 +41,9 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="/attendance-leave" element={<AttendanceLeavePage />} />
           <Route path="/approvals" element={<ApprovalsPage />} />
+          <Route path="/timesheets" element={<TimesheetsPage />} />
+          <Route path="/timesheet-approvals" element={<TimesheetApprovalsPage />} />
+          <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/departments" element={<DepartmentsPage />} />
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/employees/:id" element={<EmployeeProfilePage />} />
