@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ApprovalsPage } from './pages/ApprovalsPage';
+import { AttendanceLeavePage } from './pages/AttendanceLeavePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DepartmentsPage } from './pages/DepartmentsPage';
 import { EmployeeProfilePage } from './pages/EmployeeProfilePage';
@@ -34,6 +36,8 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedShell />}>
           <Route index element={<DashboardPage />} />
+          <Route path="/attendance-leave" element={<AttendanceLeavePage />} />
+          <Route path="/approvals" element={<ApprovalsPage />} />
           <Route path="/departments" element={<DepartmentsPage />} />
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/employees/:id" element={<EmployeeProfilePage />} />

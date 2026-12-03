@@ -89,3 +89,67 @@ export interface OrgTreeNode {
   employmentStatus: EmploymentStatus;
   directReports: OrgTreeNode[];
 }
+
+export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+export type AttendanceStatus = 'PRESENT' | 'HALF_DAY' | 'ON_LEAVE' | 'REGULARIZED';
+
+export interface Holiday {
+  id: string;
+  holidayDate: string;
+  name: string;
+  optionalHoliday: boolean;
+}
+
+export interface LeaveType {
+  id: string;
+  code: string;
+  name: string;
+  defaultAnnualAllocation: number;
+  paid: boolean;
+}
+
+export interface LeaveBalance {
+  id: string;
+  leaveTypeId: string;
+  leaveTypeCode: string;
+  leaveTypeName: string;
+  paid: boolean;
+  year: number;
+  allocatedDays: number;
+  usedDays: number;
+  pendingDays: number;
+  availableDays: number;
+}
+
+export interface LeaveRequest {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  leaveTypeId: string;
+  leaveTypeCode: string;
+  leaveTypeName: string;
+  startDate: string;
+  endDate: string;
+  totalDays: number;
+  reason: string | null;
+  status: LeaveStatus;
+  reviewerName: string | null;
+  reviewComment: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface AttendanceLog {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  workDate: string;
+  checkInAt: string | null;
+  checkOutAt: string | null;
+  workMinutes: number | null;
+  status: AttendanceStatus;
+  notes: string | null;
+  regularizedByName: string | null;
+}

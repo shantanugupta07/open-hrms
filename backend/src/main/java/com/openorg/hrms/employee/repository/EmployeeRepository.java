@@ -19,6 +19,11 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
 
     Optional<Employee> findByWorkEmailIgnoreCase(String workEmail);
 
+    @EntityGraph(attributePaths = {"department", "designation", "reportingManager", "user"})
+    Optional<Employee> findByUserId(UUID userId);
+
+    List<Employee> findByReportingManagerId(UUID reportingManagerId);
+
     @Override
     @EntityGraph(attributePaths = {"department", "designation", "reportingManager", "user"})
     List<Employee> findAll();

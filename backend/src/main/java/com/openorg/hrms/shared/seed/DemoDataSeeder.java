@@ -7,12 +7,21 @@ import com.openorg.hrms.department.model.Designation;
 import com.openorg.hrms.department.service.DepartmentService;
 import com.openorg.hrms.department.service.DesignationService;
 import com.openorg.hrms.employee.dto.CreateEmployeeRequest;
+import com.openorg.hrms.employee.dto.LeaveDtos;
 import com.openorg.hrms.employee.model.Employee;
 import com.openorg.hrms.employee.model.EmploymentType;
+import com.openorg.hrms.employee.repository.EmployeeRepository;
+import com.openorg.hrms.employee.service.AttendanceService;
 import com.openorg.hrms.employee.service.EmployeeService;
+import com.openorg.hrms.employee.service.HolidayService;
+import com.openorg.hrms.employee.service.LeaveService;
 import com.openorg.hrms.user.model.RoleName;
 import com.openorg.hrms.user.service.UserService;
+import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Optional demo data seeder controlled by SEED_DEMO_DATA=true.
- * Idempotently seeds an initial organization, users, departments, and 3-level reporting tree.
+ * Idempotently seeds Phase 1 (org, users, employees) and Phase 2 (holidays, leave balances, sample leave & attendance).
  */
 @Component
 @ConditionalOnProperty(name = "app.seed-demo-data", havingValue = "true")
@@ -35,23 +44,39 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final DepartmentService departmentService;
     private final DesignationService designationService;
     private final EmployeeService employeeService;
+    private final EmployeeRepository employeeRepository;
+    private final HolidayService holidayService;
+    private final LeaveService leaveService;
+    private final AttendanceService attendanceService;
 
     public DemoDataSeeder(
             UserService userService,
             DepartmentService departmentService,
             DesignationService designationService,
-            EmployeeService employeeService) {
+            EmployeeService employeeService,
+            EmployeeRepository employeeRepository,
+            HolidayService holidayService,
+            LeaveService leaveService,
+            AttendanceService attendanceService) {
         this.userService = userService;
         this.departmentService = departmentService;
         this.designationService = designationService;
         this.employeeService = employeeService;
+        this.employeeRepository = employeeRepository;
+        this.holidayService = holidayService;
+        this.leaveService = leaveService;
+        this.attendanceService = attendanceService;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        seedPhase1IfEmpty();
+        seedPhase2IfEmpty();
+    }
+
+    private void seedPhase1IfEmpty() {
         if (userService.countUsers() > 0) {
-            log.info("DemoDataSeeder skipped: users already exist.");
             return;
         }
 
@@ -87,7 +112,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                 EmploymentType.FULL_TIME, LocalDate.of(2023, 1, 10),
                 null, true, "Admin@123", Set.of(RoleName.ADMIN, RoleName.EMPLOYEE)));
 
-        Employee hrEmp = employeeService.createEntity(new CreateEmployeeRequest(
+        employeeService.createEntity(new CreateEmployeeRequest(
                 "EMP-002", "Priya", "Nair", "hr@openorg.com", "+1-555-0102",
                 hr.getId(), hrLead.getId(), adminEmp.getId(),
                 EmploymentType.FULL_TIME, LocalDate.of(2023, 3, 15),
@@ -116,8 +141,51 @@ public class DemoDataSeeder implements CommandLineRunner {
                 platform.getId(), swe.getId(), mgrEmp.getId(),
                 EmploymentType.CONTRACTOR, LocalDate.of(2024, 5, 20),
                 null, true, "Employee@123", Set.of(RoleName.EMPLOYEE)));
+    }
 
-        log.info("DemoDataSeeder complete: seeded 5 departments, 6 designations, and 6 employees (HR: {}).",
-                hrEmp.getEmployeeCode());
+    private void seedPhase2IfEmpty() {
+        int currentYear = LocalDate.now(ZoneOffset.UTC).getYear();
+        if (!holidayService.listAll(currentYear).isEmpty()) {
+            return;
+        }
+
+        log.info("SEED_DEMO_DATA=true — seeding Phase 2 holidays, leave balances, sample leave & attendance...");
+
+        holidayService.createIfAbsent(LocalDate.of(currentYear, 1, 1), "New Year's Day", false);
+        holidayService.createIfAbsent(LocalDate.of(currentYear, 5, 1), "International Workers' Day", false);
+        holidayService.createIfAbsent(LocalDate.of(currentYear, 8, 15), "Independence Day", false);
+        holidayService.createIfAbsent(LocalDate.of(currentYear, 12, 25), "Christmas Day", false);
+
+        List<Employee> employees = employeeRepository.findAll();
+        LocalDate yesterday = LocalDate.now(ZoneOffset.UTC).minusDays(1);
+        for (Employee emp : employees) {
+            leaveService.ensureBalancesProvisioned(emp, currentYear);
+            Instant checkIn = yesterday.atTime(9, 15).toInstant(ZoneOffset.UTC);
+            Instant checkOut = yesterday.atTime(17, 45).toInstant(ZoneOffset.UTC);
+            attendanceService.seedAttendanceIfAbsent(emp, yesterday, checkIn, checkOut);
+        }
+
+        // Seed one sample pending leave request from Alice so managers see an active approval item
+        employeeRepository.findByWorkEmailIgnoreCase("alice@openorg.com").ifPresent(alice -> {
+            leaveService.listLeaveTypes().stream()
+                    .filter(lt -> "ANNUAL".equalsIgnoreCase(lt.code()))
+                    .findFirst()
+                    .ifPresent(annual -> {
+                        LocalDate nextMonday = nextWeekday(LocalDate.now(ZoneOffset.UTC).plusDays(7));
+                        LocalDate nextTuesday = nextMonday.plusDays(1);
+                        if (nextTuesday.getYear() == nextMonday.getYear()) {
+                            leaveService.applyLeaveForEmployee(alice, new LeaveDtos.ApplyLeaveRequest(
+                                    annual.id(), nextMonday, nextTuesday, "Family trip"));
+                        }
+                    });
+        });
+    }
+
+    private LocalDate nextWeekday(LocalDate date) {
+        LocalDate d = date;
+        while (d.getDayOfWeek() != DayOfWeek.MONDAY) {
+            d = d.plusDays(1);
+        }
+        return d;
     }
 }

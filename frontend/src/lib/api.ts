@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type {
+  AttendanceLog,
   AuthResponse,
   Department,
   DepartmentTreeNode,
@@ -7,6 +8,10 @@ import type {
   Employee,
   EmploymentStatus,
   EmploymentType,
+  Holiday,
+  LeaveBalance,
+  LeaveRequest,
+  LeaveType,
   OrgTreeNode,
   RoleName,
   SystemInfo,
@@ -212,3 +217,53 @@ export const updateEmployee = (
 
 export const assignEmployeeManager = (id: string, reportingManagerId: string | null) =>
   api.patch<Employee>(`/employees/${id}/manager`, { reportingManagerId }).then((r) => r.data);
+
+// Holidays & Leave
+export const fetchHolidays = (year?: number) =>
+  api.get<Holiday[]>('/holidays', { params: year ? { year } : {} }).then((r) => r.data);
+
+export const fetchLeaveTypes = () => api.get<LeaveType[]>('/leaves/types').then((r) => r.data);
+
+export const fetchMyLeaveBalances = (year?: number) =>
+  api.get<LeaveBalance[]>('/leaves/balances/my', { params: year ? { year } : {} }).then((r) => r.data);
+
+export const fetchMyLeaves = () => api.get<LeaveRequest[]>('/leaves/my').then((r) => r.data);
+
+export const applyLeave = (payload: {
+  leaveTypeId: string;
+  startDate: string;
+  endDate: string;
+  reason?: string;
+}) => api.post<LeaveRequest>('/leaves', payload).then((r) => r.data);
+
+export const cancelLeave = (id: string) =>
+  api.post<LeaveRequest>(`/leaves/${id}/cancel`).then((r) => r.data);
+
+export const fetchTeamLeaves = () => api.get<LeaveRequest[]>('/leaves/team').then((r) => r.data);
+
+export const approveLeave = (id: string, comment?: string) =>
+  api.post<LeaveRequest>(`/leaves/${id}/approve`, { comment }).then((r) => r.data);
+
+export const rejectLeave = (id: string, comment?: string) =>
+  api.post<LeaveRequest>(`/leaves/${id}/reject`, { comment }).then((r) => r.data);
+
+// Attendance
+export const checkIn = (notes?: string) =>
+  api.post<AttendanceLog>('/attendance/check-in', notes ? { notes } : {}).then((r) => r.data);
+
+export const checkOut = (notes?: string) =>
+  api.post<AttendanceLog>('/attendance/check-out', notes ? { notes } : {}).then((r) => r.data);
+
+export const fetchMyAttendance = () =>
+  api.get<AttendanceLog[]>('/attendance/my').then((r) => r.data);
+
+export const fetchTeamAttendance = () =>
+  api.get<AttendanceLog[]>('/attendance/team').then((r) => r.data);
+
+export const regularizeAttendance = (payload: {
+  employeeId: string;
+  workDate: string;
+  checkInAt: string;
+  checkOutAt: string;
+  notes?: string;
+}) => api.post<AttendanceLog>('/attendance/regularize', payload).then((r) => r.data);
