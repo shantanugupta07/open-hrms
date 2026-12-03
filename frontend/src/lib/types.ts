@@ -327,3 +327,47 @@ export interface BillingAnalyticsOverview {
     outstandingAmount: number;
   }[];
 }
+
+export type PayslipStatus = 'GENERATED' | 'PAID';
+
+export interface SalaryStructure {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  currency: string;
+  baseSalary: number;
+  housingAllowance: number;
+  transportAllowance: number;
+  otherAllowances: number;
+  taxDeductionPercent: number;
+  otherDeductions: number;
+  effectiveFrom: string;
+  active: boolean;
+}
+
+export interface Payslip {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  payYear: number;
+  payMonth: number;
+  currency: string;
+  grossPay: number;
+  taxDeduction: number;
+  otherDeductions: number;
+  totalDeductions: number;
+  netPay: number;
+  status: PayslipStatus;
+  paidAt: string | null;
+}
+
+export interface PayslipBatchItemResult {
+  employeeId: string;
+  employeeName: string;
+  status: 'CREATED' | 'SKIPPED' | 'FAILED';
+  payslipId: string | null;
+  netPay: number | null;
+  message: string;
+}

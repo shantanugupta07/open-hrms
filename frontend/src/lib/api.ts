@@ -19,11 +19,14 @@ import type {
   LeaveRequest,
   LeaveType,
   OrgTreeNode,
+  Payslip,
+  PayslipBatchItemResult,
   Project,
   ProjectAllocation,
   ProjectStatus,
   ProjectType,
   RoleName,
+  SalaryStructure,
   SystemInfo,
   TimesheetEntry,
   TimesheetStatus,
@@ -396,3 +399,31 @@ export const fetchBillingAnalytics = (from?: string, to?: string) =>
       params: { ...(from ? { from } : {}), ...(to ? { to } : {}) },
     })
     .then((r) => r.data);
+
+// Payroll (v2)
+export const fetchSalaryStructures = () =>
+  api.get<SalaryStructure[]>('/payroll/structures').then((r) => r.data);
+
+export const upsertSalaryStructure = (
+  employeeId: string,
+  payload: {
+    currency?: string;
+    baseSalary: number;
+    housingAllowance?: number;
+    transportAllowance?: number;
+    otherAllowances?: number;
+    taxDeductionPercent?: number;
+    otherDeductions?: number;
+    effectiveFrom: string;
+  },
+) => api.put<SalaryStructure>(`/payroll/structures/${employeeId}`, payload).then((r) => r.data);
+
+export const runMonthlyPayrollBatch = (year: number, month: number) =>
+  api
+    .post<PayslipBatchItemResult[]>('/payroll/run-batch', null, { params: { year, month } })
+    .then((r) => r.data);
+
+export const fetchAllPayslips = () => api.get<Payslip[]>('/payroll/payslips').then((r) => r.data);
+export const fetchMyPayslips = () => api.get<Payslip[]>('/payroll/payslips/my').then((r) => r.data);
+export const markPayslipPaid = (id: string) =>
+  api.post<Payslip>(`/payroll/payslips/${id}/mark-paid`).then((r) => r.data);

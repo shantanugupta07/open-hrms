@@ -15,6 +15,7 @@ export function Layout() {
     { to: '/projects', label: 'Clients & Projects', end: false, visible: true },
     { to: '/invoices', label: 'Billing & Invoices', end: false, visible: hasAnyRole('ADMIN', 'FINANCE', 'MANAGER') },
     { to: '/analytics', label: 'Finance Analytics', end: false, visible: hasAnyRole('ADMIN', 'FINANCE', 'MANAGER') },
+    { to: '/payroll', label: hasAnyRole('ADMIN', 'HR', 'FINANCE') ? 'Payroll (v2)' : 'My Payslips', end: false, visible: true },
     { to: '/departments', label: 'Departments', end: false, visible: true },
     { to: '/employees', label: 'Employees', end: false, visible: true },
     { to: '/org-tree', label: 'Org Hierarchy', end: false, visible: true },
@@ -35,7 +36,7 @@ export function Layout() {
           </div>
           <div>
             <div className="text-sm font-semibold text-slate-900">OpenOrg HRMS</div>
-            <div className="text-xs text-slate-500">v0.4 · Phase 4</div>
+            <div className="text-xs text-slate-500">v1.0 · Self-Hosted</div>
           </div>
         </div>
 

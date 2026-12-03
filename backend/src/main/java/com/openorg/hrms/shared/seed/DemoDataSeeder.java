@@ -15,6 +15,8 @@ import com.openorg.hrms.employee.service.AttendanceService;
 import com.openorg.hrms.employee.service.EmployeeService;
 import com.openorg.hrms.employee.service.HolidayService;
 import com.openorg.hrms.employee.service.LeaveService;
+import com.openorg.hrms.payroll.dto.PayrollDtos.SalaryStructureRequest;
+import com.openorg.hrms.payroll.service.PayrollService;
 import com.openorg.hrms.project.dto.ProjectDtos.*;
 import com.openorg.hrms.project.dto.TimesheetDtos.TimesheetEntryRequest;
 import com.openorg.hrms.project.model.*;
@@ -59,6 +61,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final ClientService clientService;
     private final ProjectService projectService;
     private final TimesheetService timesheetService;
+    private final PayrollService payrollService;
 
     public DemoDataSeeder(
             UserService userService,
@@ -71,7 +74,8 @@ public class DemoDataSeeder implements CommandLineRunner {
             AttendanceService attendanceService,
             ClientService clientService,
             ProjectService projectService,
-            TimesheetService timesheetService) {
+            TimesheetService timesheetService,
+            PayrollService payrollService) {
         this.userService = userService;
         this.departmentService = departmentService;
         this.designationService = designationService;
@@ -83,6 +87,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.clientService = clientService;
         this.projectService = projectService;
         this.timesheetService = timesheetService;
+        this.payrollService = payrollService;
     }
 
     @Override
@@ -91,6 +96,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         seedPhase1IfEmpty();
         seedPhase2IfEmpty();
         seedPhase3IfEmpty();
+        seedPhase5IfEmpty();
     }
 
     private void seedPhase1IfEmpty() {
@@ -273,6 +279,27 @@ public class DemoDataSeeder implements CommandLineRunner {
             projectService.assignEmployee(acmeCloud.getId(), new AllocationRequest(
                     rohan.getId(), "Engagement Lead", new BigDecimal("160.00"), 40,
                     LocalDate.of(2026, 1, 1), null, true));
+        }
+    }
+
+    private void seedPhase5IfEmpty() {
+        if (payrollService.countStructures() > 0) {
+            return;
+        }
+        log.info("SEED_DEMO_DATA=true — seeding Phase 5 v2 payroll salary structures...");
+        LocalDate effective = LocalDate.of(2026, 1, 1);
+        for (Employee emp : employeeRepository.findAll()) {
+            BigDecimal base = switch (emp.getEmployeeCode()) {
+                case "EMP-001" -> new BigDecimal("12000.00");
+                case "EMP-003" -> new BigDecimal("9500.00");
+                case "EMP-002", "EMP-004" -> new BigDecimal("8000.00");
+                case "EMP-005" -> new BigDecimal("8500.00");
+                default -> new BigDecimal("7000.00");
+            };
+            payrollService.upsertStructure(emp.getId(), new SalaryStructureRequest(
+                    "USD", base, new BigDecimal("1000.00"), new BigDecimal("300.00"),
+                    BigDecimal.ZERO, new BigDecimal("18.00"), new BigDecimal("150.00"),
+                    effective, true));
         }
     }
 }
