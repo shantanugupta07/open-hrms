@@ -1,0 +1,43 @@
+#!/bin/sh
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.
+# Lightweight Maven Wrapper (only-script mode)
+
+set -eu
+
+MVNW_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+PROPS_FILE="$MVNW_DIR/.mvn/wrapper/maven-wrapper.properties"
+
+DISTRIBUTION_URL="$(grep '^distributionUrl=' "$PROPS_FILE" | cut -d'=' -f2-)"
+MAVEN_ZIP_NAME="$(basename "$DISTRIBUTION_URL")"
+MAVEN_DIR_NAME="${MAVEN_ZIP_NAME%-bin.zip}"
+
+M2_HOME_BASE="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper/dists/$MAVEN_DIR_NAME"
+MAVEN_HOME="$M2_HOME_BASE/$MAVEN_DIR_NAME"
+MVN_BIN="$MAVEN_HOME/bin/mvn"
+
+if [ ! -x "$MVN_BIN" ]; then
+  mkdir -p "$M2_HOME_BASE"
+  TMP_ZIP="$M2_HOME_BASE/$MAVEN_ZIP_NAME.tmp.$$"
+  echo "Downloading $DISTRIBUTION_URL ..." >&2
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$DISTRIBUTION_URL" -o "$TMP_ZIP"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO "$TMP_ZIP" "$DISTRIBUTION_URL"
+  else
+    echo "Error: curl or wget is required to download Maven." >&2
+    exit 1
+  fi
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q -o "$TMP_ZIP" -d "$M2_HOME_BASE"
+  elif command -v jar >/dev/null 2>&1; then
+    (cd "$M2_HOME_BASE" && jar xf "$TMP_ZIP")
+  else
+    echo "Error: unzip or jar is required to extract Maven." >&2
+    exit 1
+  fi
+  rm -f "$TMP_ZIP"
+  chmod +x "$MVN_BIN"
+fi
+
+exec "$MVN_BIN" "$@"

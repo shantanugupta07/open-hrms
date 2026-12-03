@@ -1,0 +1,214 @@
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import type {
+  AuthResponse,
+  Department,
+  DepartmentTreeNode,
+  Designation,
+  Employee,
+  EmploymentStatus,
+  EmploymentType,
+  OrgTreeNode,
+  RoleName,
+  SystemInfo,
+  User,
+} from './types';
+
+export const API_ORIGIN = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8090';
+
+const ACCESS_TOKEN_KEY = 'openorg_access_token';
+const REFRESH_TOKEN_KEY = 'openorg_refresh_token';
+
+export function getAccessToken(): string | null {
+  return localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function getRefreshToken(): string | null {
+  return localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function setTokens(accessToken: string, refreshToken: string): void {
+  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+}
+
+export function clearTokens(): void {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+}
+
+export const api = axios.create({
+  baseURL: `${API_ORIGIN}/api/v1`,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = getAccessToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+let refreshPromise: Promise<string | null> | null = null;
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    if (
+      error.response?.status === 401 &&
+      original &&
+      !original._retry &&
+      !original.url?.includes('/auth/login') &&
+      !original.url?.includes('/auth/refresh')
+    ) {
+      original._retry = true;
+      const refreshToken = getRefreshToken();
+      if (refreshToken) {
+        if (!refreshPromise) {
+          refreshPromise = axios
+            .post<AuthResponse>(`${API_ORIGIN}/api/v1/auth/refresh`, { refreshToken })
+            .then((res) => {
+              setTokens(res.data.accessToken, res.data.refreshToken);
+              return res.data.accessToken;
+            })
+            .catch(() => {
+              clearTokens();
+              return null;
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
+        const newAccess = await refreshPromise;
+        if (newAccess) {
+          original.headers.Authorization = `Bearer ${newAccess}`;
+          return api(original);
+        }
+      }
+    }
+    return Promise.reject(error);
+  },
+);
+
+export function extractErrorMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data as { detail?: string; title?: string; errors?: Record<string, string> } | undefined;
+    if (data?.errors) {
+      return Object.entries(data.errors)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(', ');
+    }
+    return data?.detail || data?.title || err.message;
+  }
+  return err instanceof Error ? err.message : 'Unexpected error';
+}
+
+// System
+export const fetchSystemInfo = () => api.get<SystemInfo>('/system/info').then((r) => r.data);
+
+// Auth
+export const loginRequest = (email: string, password: string) =>
+  api.post<AuthResponse>('/auth/login', { email, password }).then((r) => r.data);
+
+export const fetchMe = () => api.get<User>('/auth/me').then((r) => r.data);
+
+export const logoutRequest = (refreshToken: string | null) =>
+  api.post('/auth/logout', refreshToken ? { refreshToken } : {}).catch(() => undefined);
+
+// Users
+export const fetchUsers = () => api.get<User[]>('/users').then((r) => r.data);
+export const createUser = (payload: {
+  email: string;
+  password: string;
+  fullName: string;
+  roles: RoleName[];
+}) => api.post<User>('/users', payload).then((r) => r.data);
+export const updateUserStatus = (id: string, active: boolean) =>
+  api.patch<User>(`/users/${id}/status`, null, { params: { active } }).then((r) => r.data);
+
+// Departments & Designations
+export const fetchDepartments = () => api.get<Department[]>('/departments').then((r) => r.data);
+export const fetchDepartmentTree = () =>
+  api.get<DepartmentTreeNode[]>('/departments/tree').then((r) => r.data);
+export const createDepartment = (payload: {
+  code: string;
+  name: string;
+  costCenter?: string;
+  parentDepartmentId?: string | null;
+}) => api.post<Department>('/departments', payload).then((r) => r.data);
+export const updateDepartment = (
+  id: string,
+  payload: {
+    code: string;
+    name: string;
+    costCenter?: string;
+    parentDepartmentId?: string | null;
+    active?: boolean;
+  },
+) => api.put<Department>(`/departments/${id}`, payload).then((r) => r.data);
+
+export const fetchDesignations = (departmentId?: string) =>
+  api
+    .get<Designation[]>('/designations', { params: departmentId ? { departmentId } : {} })
+    .then((r) => r.data);
+export const createDesignation = (payload: {
+  title: string;
+  level?: string;
+  departmentId?: string | null;
+}) => api.post<Designation>('/designations', payload).then((r) => r.data);
+
+// Employees
+export const fetchEmployees = (params?: {
+  q?: string;
+  departmentId?: string;
+  status?: EmploymentStatus | '';
+}) => {
+  const cleanParams: Record<string, string> = {};
+  if (params?.q) cleanParams.q = params.q;
+  if (params?.departmentId) cleanParams.departmentId = params.departmentId;
+  if (params?.status) cleanParams.status = params.status;
+  return api.get<Employee[]>('/employees', { params: cleanParams }).then((r) => r.data);
+};
+
+export const fetchEmployee = (id: string) =>
+  api.get<Employee>(`/employees/${id}`).then((r) => r.data);
+
+export const fetchOrgTree = () => api.get<OrgTreeNode[]>('/employees/org-tree').then((r) => r.data);
+
+export const createEmployee = (payload: {
+  employeeCode: string;
+  firstName: string;
+  lastName: string;
+  workEmail: string;
+  phone?: string;
+  departmentId?: string | null;
+  designationId?: string | null;
+  reportingManagerId?: string | null;
+  employmentType: EmploymentType;
+  joinDate: string;
+  createUserAccount?: boolean;
+  initialPassword?: string;
+  userRoles?: RoleName[];
+}) => api.post<Employee>('/employees', payload).then((r) => r.data);
+
+export const updateEmployee = (
+  id: string,
+  payload: {
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    departmentId?: string | null;
+    designationId?: string | null;
+    reportingManagerId?: string | null;
+    employmentType: EmploymentType;
+    employmentStatus: EmploymentStatus;
+    joinDate: string;
+    exitDate?: string | null;
+  },
+) => api.put<Employee>(`/employees/${id}`, payload).then((r) => r.data);
+
+export const assignEmployeeManager = (id: string, reportingManagerId: string | null) =>
+  api.patch<Employee>(`/employees/${id}/manager`, { reportingManagerId }).then((r) => r.data);
