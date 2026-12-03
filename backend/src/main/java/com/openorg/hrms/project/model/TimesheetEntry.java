@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(name = "timesheet_entries")
@@ -44,6 +45,9 @@ public class TimesheetEntry extends BaseAuditEntity {
 
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
+
+    @Column(name = "invoice_id")
+    private UUID invoiceId;
 
     public Employee getEmployee() {
         return employee;
@@ -123,5 +127,13 @@ public class TimesheetEntry extends BaseAuditEntity {
 
     public void setReviewedAt(Instant reviewedAt) {
         this.reviewedAt = reviewedAt;
+    }
+
+    public UUID getInvoiceId() {
+        return invoiceId;
+    }
+
+    public void setInvoiceId(UUID invoiceId) {
+        this.invoiceId = invoiceId;
     }
 }

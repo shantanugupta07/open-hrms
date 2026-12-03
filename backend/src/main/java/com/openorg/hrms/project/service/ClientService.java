@@ -30,6 +30,14 @@ public class ClientService {
     }
 
     @Transactional(readOnly = true)
+    public List<Client> findAllActiveEntities() {
+        return clientRepository.findAll().stream()
+                .filter(Client::isActive)
+                .sorted(Comparator.comparing(Client::getName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public Client findEntityById(UUID id) {
         return clientRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Client not found: " + id));

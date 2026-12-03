@@ -13,6 +13,8 @@ export function Layout() {
     { to: '/timesheets', label: 'Timesheets', end: false, visible: true },
     { to: '/timesheet-approvals', label: 'Timesheet Approvals', end: false, visible: hasAnyRole('ADMIN', 'MANAGER', 'FINANCE') },
     { to: '/projects', label: 'Clients & Projects', end: false, visible: true },
+    { to: '/invoices', label: 'Billing & Invoices', end: false, visible: hasAnyRole('ADMIN', 'FINANCE', 'MANAGER') },
+    { to: '/analytics', label: 'Finance Analytics', end: false, visible: hasAnyRole('ADMIN', 'FINANCE', 'MANAGER') },
     { to: '/departments', label: 'Departments', end: false, visible: true },
     { to: '/employees', label: 'Employees', end: false, visible: true },
     { to: '/org-tree', label: 'Org Hierarchy', end: false, visible: true },
@@ -33,7 +35,7 @@ export function Layout() {
           </div>
           <div>
             <div className="text-sm font-semibold text-slate-900">OpenOrg HRMS</div>
-            <div className="text-xs text-slate-500">v0.3 · Phase 3</div>
+            <div className="text-xs text-slate-500">v0.4 · Phase 4</div>
           </div>
         </div>
 

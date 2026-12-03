@@ -2,6 +2,8 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type {
   AttendanceLog,
   AuthResponse,
+  BatchItemResult,
+  BillingAnalyticsOverview,
   Client,
   Department,
   DepartmentTreeNode,
@@ -10,6 +12,9 @@ import type {
   EmploymentStatus,
   EmploymentType,
   Holiday,
+  InvoiceDetail,
+  InvoiceStatus,
+  InvoiceSummary,
   LeaveBalance,
   LeaveRequest,
   LeaveType,
@@ -347,3 +352,47 @@ export const approveTimesheet = (id: string, comment?: string) =>
 
 export const rejectTimesheet = (id: string, comment?: string) =>
   api.post<TimesheetEntry>(`/timesheets/${id}/reject`, { comment }).then((r) => r.data);
+
+// Billing, Invoices & Analytics
+export const fetchInvoices = (status?: InvoiceStatus | '') =>
+  api.get<InvoiceSummary[]>('/invoices', { params: status ? { status } : {} }).then((r) => r.data);
+
+export const fetchInvoiceDetail = (id: string) =>
+  api.get<InvoiceDetail>(`/invoices/${id}`).then((r) => r.data);
+
+export const generateInvoice = (payload: {
+  clientId: string;
+  periodStart: string;
+  periodEnd: string;
+  taxRatePercent?: number;
+  dueDays?: number;
+  notes?: string;
+}) => api.post<InvoiceDetail>('/invoices/generate', payload).then((r) => r.data);
+
+export const generateBatchInvoices = (payload: {
+  periodStart: string;
+  periodEnd: string;
+  taxRatePercent?: number;
+  dueDays?: number;
+}) => api.post<BatchItemResult[]>('/invoices/generate-batch', payload).then((r) => r.data);
+
+export const markInvoiceSent = (id: string) =>
+  api.post<InvoiceSummary>(`/invoices/${id}/send`).then((r) => r.data);
+
+export const recordInvoicePayment = (
+  id: string,
+  payload: {
+    paymentDate: string;
+    amount: number;
+    paymentMethod?: string;
+    referenceNumber?: string;
+    notes?: string;
+  },
+) => api.post<InvoiceDetail>(`/invoices/${id}/payments`, payload).then((r) => r.data);
+
+export const fetchBillingAnalytics = (from?: string, to?: string) =>
+  api
+    .get<BillingAnalyticsOverview>('/analytics/overview', {
+      params: { ...(from ? { from } : {}), ...(to ? { to } : {}) },
+    })
+    .then((r) => r.data);

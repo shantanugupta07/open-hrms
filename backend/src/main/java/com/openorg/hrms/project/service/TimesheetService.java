@@ -235,6 +235,32 @@ public class TimesheetService {
         return TimesheetEntryResponse.from(timesheetRepository.save(entry));
     }
 
+    @Transactional(readOnly = true)
+    public List<TimesheetEntry> findUnbilledApprovedBillableEntries(
+            UUID clientId, UUID projectId, LocalDate from, LocalDate to) {
+        return timesheetRepository
+                .findByProjectClientIdAndStatusAndBillableTrueAndWorkDateBetween(
+                        clientId, TimesheetStatus.APPROVED, from, to)
+                .stream()
+                .filter(e -> e.getInvoiceId() == null)
+                .filter(e -> projectId == null || projectId.equals(e.getProject().getId()))
+                .toList();
+    }
+
+    @Transactional
+    public void markEntriesInvoiced(List<TimesheetEntry> entries, UUID invoiceId) {
+        for (TimesheetEntry entry : entries) {
+            entry.setStatus(TimesheetStatus.INVOICED);
+            entry.setInvoiceId(invoiceId);
+        }
+        timesheetRepository.saveAll(entries);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TimesheetEntry> findEntriesInDateRange(LocalDate from, LocalDate to) {
+        return timesheetRepository.findByWorkDateBetween(from, to);
+    }
+
     private void ensureOwnerAndEditable(Employee emp, TimesheetEntry entry) {
         if (!entry.getEmployee().getId().equals(emp.getId())) {
             throw new AccessDeniedException("You can only modify your own timesheet entries.");

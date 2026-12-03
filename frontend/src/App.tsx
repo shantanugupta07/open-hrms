@@ -1,12 +1,15 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 import { ApprovalsPage } from './pages/ApprovalsPage';
 import { AttendanceLeavePage } from './pages/AttendanceLeavePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DepartmentsPage } from './pages/DepartmentsPage';
 import { EmployeeProfilePage } from './pages/EmployeeProfilePage';
 import { EmployeesPage } from './pages/EmployeesPage';
+import { InvoiceDetailPage } from './pages/InvoiceDetailPage';
+import { InvoicesPage } from './pages/InvoicesPage';
 import { LoginPage } from './pages/LoginPage';
 import { OrgTreePage } from './pages/OrgTreePage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -44,6 +47,9 @@ export default function App() {
           <Route path="/timesheets" element={<TimesheetsPage />} />
           <Route path="/timesheet-approvals" element={<TimesheetApprovalsPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/invoices" element={<InvoicesPage />} />
+          <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/departments" element={<DepartmentsPage />} />
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/employees/:id" element={<EmployeeProfilePage />} />

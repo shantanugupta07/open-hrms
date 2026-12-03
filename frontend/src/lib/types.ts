@@ -230,3 +230,100 @@ export interface WeeklyTimesheetSummary {
   billableRatioPercent: number;
   entries: TimesheetEntry[];
 }
+
+export type InvoiceStatus = 'DRAFT' | 'SENT' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'VOID';
+
+export interface InvoiceSummary {
+  id: string;
+  invoiceNumber: string;
+  clientId: string;
+  clientCode: string;
+  clientName: string;
+  periodStart: string;
+  periodEnd: string;
+  issueDate: string;
+  dueDate: string;
+  currency: string;
+  subtotal: number;
+  taxRatePercent: number;
+  taxAmount: number;
+  totalAmount: number;
+  amountPaid: number;
+  balanceDue: number;
+  status: InvoiceStatus;
+}
+
+export interface InvoiceLineItem {
+  id: string;
+  projectId: string;
+  projectCode: string;
+  projectName: string;
+  employeeId: string;
+  employeeName: string;
+  description: string;
+  hours: number;
+  hourlyRate: number;
+  lineTotal: number;
+}
+
+export interface InvoicePayment {
+  id: string;
+  paymentDate: string;
+  amount: number;
+  paymentMethod: string;
+  referenceNumber: string | null;
+  notes: string | null;
+}
+
+export interface InvoiceDetail {
+  summary: InvoiceSummary;
+  clientContactName: string | null;
+  clientContactEmail: string | null;
+  clientBillingAddress: string | null;
+  notes: string | null;
+  lineItems: InvoiceLineItem[];
+  payments: InvoicePayment[];
+}
+
+export interface BatchItemResult {
+  clientId: string;
+  clientName: string;
+  status: 'CREATED' | 'SKIPPED' | 'FAILED';
+  invoiceId: string | null;
+  invoiceNumber: string | null;
+  totalAmount: number | null;
+  message: string;
+}
+
+export interface BillingAnalyticsOverview {
+  from: string;
+  to: string;
+  totalInvoiced: number;
+  totalCollected: number;
+  totalOutstanding: number;
+  orgBillableHours: number;
+  orgNonBillableHours: number;
+  orgUtilizationPercent: number;
+  employeeUtilization: {
+    employeeId: string;
+    employeeCode: string;
+    employeeName: string;
+    departmentName: string;
+    billableHours: number;
+    nonBillableHours: number;
+    totalHours: number;
+    utilizationPercent: number;
+  }[];
+  departmentUtilization: {
+    departmentName: string;
+    billableHours: number;
+    nonBillableHours: number;
+    totalHours: number;
+    billableRatioPercent: number;
+  }[];
+  invoiceAging: {
+    bucket: string;
+    invoiceCount: number;
+    outstandingAmount: number;
+  }[];
+}

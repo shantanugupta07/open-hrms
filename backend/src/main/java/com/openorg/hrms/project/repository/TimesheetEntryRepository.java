@@ -28,7 +28,10 @@ public interface TimesheetEntryRepository extends JpaRepository<TimesheetEntry, 
     @EntityGraph(attributePaths = {"employee", "project", "project.client", "reviewer"})
     List<TimesheetEntry> findAllByOrderByWorkDateDescCreatedAtDesc();
 
-    @EntityGraph(attributePaths = {"employee", "project", "project.client", "reviewer"})
+    @EntityGraph(attributePaths = {"employee", "employee.department", "project", "project.client", "reviewer"})
     List<TimesheetEntry> findByProjectClientIdAndStatusAndBillableTrueAndWorkDateBetween(
             UUID clientId, TimesheetStatus status, LocalDate from, LocalDate to);
+
+    @EntityGraph(attributePaths = {"employee", "employee.department", "project", "project.client"})
+    List<TimesheetEntry> findByWorkDateBetween(LocalDate from, LocalDate to);
 }

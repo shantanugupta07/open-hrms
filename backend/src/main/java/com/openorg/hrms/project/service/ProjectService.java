@@ -164,6 +164,11 @@ public class ProjectService {
         return allocationRepository.existsByProjectIdAndEmployeeIdAndActiveTrue(projectId, employeeId);
     }
 
+    @Transactional(readOnly = true)
+    public ProjectAllocation findAllocationOrNull(UUID projectId, UUID employeeId) {
+        return allocationRepository.findByProjectIdAndEmployeeId(projectId, employeeId).orElse(null);
+    }
+
     /**
      * Rate card precedence:
      * 1. NON_BILLABLE projects always resolve to 0.00
