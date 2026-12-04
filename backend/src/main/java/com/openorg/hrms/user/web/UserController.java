@@ -4,6 +4,7 @@ import com.openorg.hrms.shared.config.OpenApiConfig;
 import com.openorg.hrms.user.dto.CreateUserRequest;
 import com.openorg.hrms.user.dto.UpdateUserRolesRequest;
 import com.openorg.hrms.user.dto.UserResponse;
+import com.openorg.hrms.user.service.AuthService;
 import com.openorg.hrms.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -11,7 +12,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -31,9 +36,24 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final AuthService authService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, AuthService authService) {
         this.userService = userService;
+        this.authService = authService;
+    }
+
+    @GetMapping("/{id}/avatar")
+    @Operation(summary = "Serve a user's display picture")
+    public ResponseEntity<byte[]> getAvatar(@PathVariable UUID id) {
+        AuthService.AvatarPayload avatar = authService.getUserAvatar(id);
+        if (avatar == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(avatar.contentType()))
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.HOURS).cachePublic())
+                .body(avatar.data());
     }
 
     @GetMapping

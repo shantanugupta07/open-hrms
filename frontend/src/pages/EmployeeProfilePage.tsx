@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
+import { Avatar } from '../components/Avatar';
 import { useAuth } from '../context/AuthContext';
 import {
   assignEmployeeManager,
@@ -67,15 +68,18 @@ export function EmployeeProfilePage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <Link to="/employees" className="text-xs font-medium text-indigo-600 hover:underline">
-            ← Back to Employee Directory
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900">{employee.fullName}</h1>
-          <p className="text-sm text-slate-500">
-            {employee.employeeCode} · {employee.designationTitle || 'No designation'} ·{' '}
-            {employee.departmentName || 'No department'}
-          </p>
+        <div className="flex items-center gap-4">
+          <Avatar name={employee.fullName} avatarUrl={employee.avatarUrl} size="lg" />
+          <div>
+            <Link to="/employees" className="text-xs font-medium text-indigo-600 hover:underline">
+              ← Back to Employee Directory
+            </Link>
+            <h1 className="mt-1 text-2xl font-semibold text-slate-900">{employee.fullName}</h1>
+            <p className="text-sm text-slate-500">
+              {employee.employeeCode} · {employee.designationTitle || 'No designation'} ·{' '}
+              {employee.departmentName || 'No department'}
+            </p>
+          </div>
         </div>
         <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
           {employee.employmentStatus}

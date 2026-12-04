@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Avatar } from '../components/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { createUser, extractErrorMessage, fetchUsers, updateUserStatus } from '../lib/api';
 import type { RoleName } from '../lib/types';
@@ -82,8 +83,13 @@ export function UsersPage() {
               {users.map((u) => (
                 <tr key={u.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
-                    <div className="font-medium text-slate-900">{u.fullName}</div>
-                    <div className="text-xs text-slate-500">{u.email}</div>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={u.fullName} avatarUrl={u.avatarUrl} size="sm" />
+                      <div>
+                        <div className="font-medium text-slate-900">{u.fullName}</div>
+                        <div className="text-xs text-slate-500">{u.email}</div>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">

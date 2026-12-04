@@ -13,6 +13,7 @@ public record UserResponse(
         String fullName,
         boolean active,
         Set<RoleName> roles,
+        String avatarUrl,
         Instant lastLoginAt,
         Instant createdAt) {
 
@@ -26,6 +27,7 @@ public record UserResponse(
                 user.getFullName(),
                 user.isActive(),
                 roleNames,
+                user.buildAvatarUrl(),
                 user.getLastLoginAt(),
                 user.getCreatedAt());
     }

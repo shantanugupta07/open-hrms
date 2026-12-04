@@ -136,6 +136,30 @@ export const loginRequest = (email: string, password: string) =>
 
 export const fetchMe = () => api.get<User>('/auth/me').then((r) => r.data);
 
+export const updateMe = (fullName: string) =>
+  api.put<User>('/auth/me', { fullName }).then((r) => r.data);
+
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  api.post('/auth/change-password', { currentPassword, newPassword }).then(() => undefined);
+
+export const uploadMyAvatar = (file: File) => {
+  const form = new FormData();
+  form.append('file', file);
+  return api
+    .post<User>('/auth/me/avatar', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    .then((r) => r.data);
+};
+
+export const deleteMyAvatar = () => api.delete<User>('/auth/me/avatar').then((r) => r.data);
+
+export const fetchMyEmployeeProfile = () =>
+  api.get<Employee>('/employees/me').then((r) => r.data);
+
+export const updateMyEmployeePhone = (phone: string) =>
+  api.patch<Employee>('/employees/me/phone', { phone }).then((r) => r.data);
+
 export const logoutRequest = (refreshToken: string | null) =>
   api.post('/auth/logout', refreshToken ? { refreshToken } : {}).catch(() => undefined);
 

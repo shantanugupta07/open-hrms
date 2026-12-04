@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { Avatar } from '../components/Avatar';
 import { fetchOrgTree } from '../lib/api';
 import type { OrgTreeNode } from '../lib/types';
 
@@ -10,15 +11,18 @@ function TreeCard({ node, depth = 0 }: { node: OrgTreeNode; depth?: number }) {
         to={`/employees/${node.id}`}
         className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs transition hover:border-indigo-300"
       >
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-900">{node.fullName}</span>
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">
-              {node.employeeCode}
-            </span>
-          </div>
-          <div className="text-xs text-slate-500">
-            {node.designationTitle || 'No designation'} · {node.departmentName || 'No department'}
+        <div className="flex items-center gap-3">
+          <Avatar name={node.fullName} avatarUrl={node.avatarUrl} size="sm" />
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-slate-900">{node.fullName}</span>
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">
+                {node.employeeCode}
+              </span>
+            </div>
+            <div className="text-xs text-slate-500">
+              {node.designationTitle || 'No designation'} · {node.departmentName || 'No department'}
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-2">

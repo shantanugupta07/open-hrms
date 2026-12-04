@@ -8,13 +8,16 @@ import com.openorg.hrms.employee.dto.UpdateEmployeeRequest;
 import com.openorg.hrms.employee.model.EmploymentStatus;
 import com.openorg.hrms.employee.service.EmployeeService;
 import com.openorg.hrms.shared.config.OpenApiConfig;
+import com.openorg.hrms.user.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -40,6 +43,18 @@ public class EmployeeController {
     @GetMapping("/org-tree")
     public List<OrgTreeNode> getOrgTree() {
         return employeeService.getOrgTree();
+    }
+
+    @GetMapping("/me")
+    public EmployeeResponse getMyProfile(@AuthenticationPrincipal UserPrincipal principal) {
+        return employeeService.getMyProfile(principal.getId());
+    }
+
+    @PatchMapping("/me/phone")
+    public EmployeeResponse updateMyPhone(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestBody Map<String, String> body) {
+        return employeeService.updateMyPhone(principal.getId(), body.get("phone"));
     }
 
     @GetMapping("/{id}")

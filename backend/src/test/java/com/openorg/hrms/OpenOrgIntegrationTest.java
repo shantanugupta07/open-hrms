@@ -12,6 +12,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -93,5 +94,44 @@ class OpenOrgIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(6)))
                 .andExpect(jsonPath("$[*].status", everyItem(equalTo("SKIPPED"))));
+
+        // 6. Avatar upload, public serve, and delete
+        byte[] fakePng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        MockMultipartFile avatarFile = new MockMultipartFile("file", "avatar.png", "image/png", fakePng);
+        MvcResult uploadRes = mockMvc.perform(multipart("/api/v1/auth/me/avatar")
+                        .file(avatarFile)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatarUrl").isNotEmpty())
+                .andReturn();
+        String avatarUrl = objectMapper.readTree(uploadRes.getResponse().getContentAsString())
+                .get("avatarUrl").asText();
+
+        mockMvc.perform(get(avatarUrl))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"));
+
+        mockMvc.perform(delete("/api/v1/auth/me/avatar")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatarUrl").isEmpty());
+
+        // 7. Change password (wrong current password -> 401, valid -> 204 & login with new password)
+        mockMvc.perform(post("/api/v1/auth/change-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"WrongPass1\",\"newPassword\":\"NewAdmin@123\"}"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v1/auth/change-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"Admin@123\",\"newPassword\":\"NewAdmin@123\"}"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin@openorg.com\",\"password\":\"NewAdmin@123\"}"))
+                .andExpect(status().isOk());
     }
 }

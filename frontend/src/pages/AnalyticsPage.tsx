@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fetchBillingAnalytics } from '../lib/api';
 
 export function AnalyticsPage() {
@@ -67,6 +68,25 @@ export function AnalyticsPage() {
               </div>
             </div>
           </div>
+
+          {data.employeeUtilization.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <div className="mb-3 font-semibold text-slate-900">Billable vs. Non-Billable Hours by Employee</div>
+              <div className="h-60">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.employeeUtilization} margin={{ top: 5, right: 16, left: -10, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="employeeName" tick={{ fontSize: 11, fill: '#64748b' }} />
+                    <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="billableHours" name="Billable (h)" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
+                    <Bar dataKey="nonBillableHours" name="Non-Billable (h)" stackId="a" fill="#94a3b8" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Employee Utilization */}
