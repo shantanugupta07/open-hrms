@@ -161,8 +161,8 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50/80">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white print:hidden">
-        <Link to="/" className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
+      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white print:hidden">
+        <Link to="/" className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-sm font-bold text-white shadow-sm">
             OO
           </div>
@@ -215,7 +215,7 @@ export function Layout() {
           })}
         </nav>
 
-        <div className="border-t border-slate-100 p-3">
+        <div className="shrink-0 border-t border-slate-100 p-3">
           <a
             href={`${API_ORIGIN}/swagger-ui/index.html`}
             target="_blank"
