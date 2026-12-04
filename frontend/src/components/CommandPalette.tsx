@@ -16,10 +16,12 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const { hasAnyRole } = useAuth();
   const [query, setQuery] = useState('');
 
+  const isStaffManager = hasAnyRole('ADMIN', 'HR', 'MANAGER', 'FINANCE');
+
   const { data: employees = [] } = useQuery({
     queryKey: ['employees-all'],
     queryFn: () => fetchEmployees(),
-    enabled: open,
+    enabled: open && isStaffManager,
   });
 
   useEffect(() => {
@@ -30,22 +32,23 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const all = [
       { label: 'Dashboard', path: '/', show: true },
       { label: 'My Attendance & Leave', path: '/attendance-leave', show: true },
+      { label: 'My Timesheets', path: '/timesheets', show: true },
+      { label: 'My Payslips', path: '/payroll', show: true },
+      { label: 'My Projects', path: '/my-projects', show: true },
       { label: 'Leave Approvals', path: '/approvals', show: hasAnyRole('ADMIN', 'HR', 'MANAGER') },
-      { label: 'Weekly Timesheet', path: '/timesheets', show: true },
       { label: 'Timesheet Approvals', path: '/timesheet-approvals', show: hasAnyRole('ADMIN', 'MANAGER', 'FINANCE') },
-      { label: 'Clients & Projects', path: '/projects', show: true },
+      { label: 'Clients & Projects (Org)', path: '/projects', show: isStaffManager },
       { label: 'Billing & Invoices', path: '/invoices', show: hasAnyRole('ADMIN', 'FINANCE', 'MANAGER') },
       { label: 'Finance Analytics', path: '/analytics', show: hasAnyRole('ADMIN', 'FINANCE', 'MANAGER') },
-      { label: 'Payroll & Payslips', path: '/payroll', show: true },
-      { label: 'Departments & Designations', path: '/departments', show: true },
-      { label: 'Employee Directory', path: '/employees', show: true },
-      { label: 'Org Hierarchy Chart', path: '/org-tree', show: true },
+      { label: 'Departments & Designations', path: '/departments', show: isStaffManager },
+      { label: 'Employee Directory', path: '/employees', show: isStaffManager },
+      { label: 'Org Hierarchy Chart', path: '/org-tree', show: isStaffManager },
       { label: 'Users & Roles', path: '/users', show: hasAnyRole('ADMIN', 'HR') },
       { label: 'My Profile & Account Settings', path: '/settings', show: true },
     ];
     const q = query.trim().toLowerCase();
     return all.filter((p) => p.show && (!q || p.label.toLowerCase().includes(q)));
-  }, [query, hasAnyRole]);
+  }, [query, hasAnyRole, isStaffManager]);
 
   const matchedEmployees = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -1,7 +1,9 @@
+import { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
+import type { RoleName } from './lib/types';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { ApprovalsPage } from './pages/ApprovalsPage';
 import { AttendanceLeavePage } from './pages/AttendanceLeavePage';
@@ -12,6 +14,7 @@ import { EmployeesPage } from './pages/EmployeesPage';
 import { InvoiceDetailPage } from './pages/InvoiceDetailPage';
 import { InvoicesPage } from './pages/InvoicesPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyProjectsPage } from './pages/MyProjectsPage';
 import { OrgTreePage } from './pages/OrgTreePage';
 import { PayrollPage } from './pages/PayrollPage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -38,6 +41,14 @@ function ProtectedShell() {
   return <Layout />;
 }
 
+function RoleGuard({ roles, children }: { roles: RoleName[]; children: ReactNode }) {
+  const { hasAnyRole } = useAuth();
+  if (!hasAnyRole(...roles)) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <ToastProvider>
@@ -45,22 +56,59 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route element={<ProtectedShell />}>
+            {/* All Authenticated Employees */}
             <Route index element={<DashboardPage />} />
             <Route path="/attendance-leave" element={<AttendanceLeavePage />} />
-            <Route path="/approvals" element={<ApprovalsPage />} />
             <Route path="/timesheets" element={<TimesheetsPage />} />
-            <Route path="/timesheet-approvals" element={<TimesheetApprovalsPage />} />
-            <Route path="/projects" element={<ProjectsPage />} />
-            <Route path="/invoices" element={<InvoicesPage />} />
-            <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
-            <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/payroll" element={<PayrollPage />} />
-            <Route path="/departments" element={<DepartmentsPage />} />
-            <Route path="/employees" element={<EmployeesPage />} />
-            <Route path="/employees/:id" element={<EmployeeProfilePage />} />
-            <Route path="/org-tree" element={<OrgTreePage />} />
-            <Route path="/users" element={<UsersPage />} />
+            <Route path="/my-projects" element={<MyProjectsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+
+            {/* Manager / HR / Finance / Admin Routes */}
+            <Route
+              path="/approvals"
+              element={<RoleGuard roles={['ADMIN', 'HR', 'MANAGER']}><ApprovalsPage /></RoleGuard>}
+            />
+            <Route
+              path="/timesheet-approvals"
+              element={<RoleGuard roles={['ADMIN', 'MANAGER', 'FINANCE']}><TimesheetApprovalsPage /></RoleGuard>}
+            />
+            <Route
+              path="/projects"
+              element={<RoleGuard roles={['ADMIN', 'MANAGER', 'FINANCE', 'HR']}><ProjectsPage /></RoleGuard>}
+            />
+            <Route
+              path="/invoices"
+              element={<RoleGuard roles={['ADMIN', 'FINANCE', 'MANAGER']}><InvoicesPage /></RoleGuard>}
+            />
+            <Route
+              path="/invoices/:id"
+              element={<RoleGuard roles={['ADMIN', 'FINANCE', 'MANAGER']}><InvoiceDetailPage /></RoleGuard>}
+            />
+            <Route
+              path="/analytics"
+              element={<RoleGuard roles={['ADMIN', 'FINANCE', 'MANAGER']}><AnalyticsPage /></RoleGuard>}
+            />
+            <Route
+              path="/departments"
+              element={<RoleGuard roles={['ADMIN', 'HR', 'MANAGER', 'FINANCE']}><DepartmentsPage /></RoleGuard>}
+            />
+            <Route
+              path="/employees"
+              element={<RoleGuard roles={['ADMIN', 'HR', 'MANAGER', 'FINANCE']}><EmployeesPage /></RoleGuard>}
+            />
+            <Route
+              path="/employees/:id"
+              element={<RoleGuard roles={['ADMIN', 'HR', 'MANAGER', 'FINANCE']}><EmployeeProfilePage /></RoleGuard>}
+            />
+            <Route
+              path="/org-tree"
+              element={<RoleGuard roles={['ADMIN', 'HR', 'MANAGER', 'FINANCE']}><OrgTreePage /></RoleGuard>}
+            />
+            <Route
+              path="/users"
+              element={<RoleGuard roles={['ADMIN', 'HR']}><UsersPage /></RoleGuard>}
+            />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

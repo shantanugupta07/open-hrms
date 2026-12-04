@@ -1,11 +1,13 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Printer } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   extractErrorMessage,
   fetchAllPayslips,
   fetchEmployees,
   fetchMyPayslips,
+  fetchPayslipHtml,
   fetchSalaryStructures,
   markPayslipPaid,
   runMonthlyPayrollBatch,
@@ -123,6 +125,20 @@ export function PayrollPage() {
   }
 
   const displayedPayslips = tab === 'my' ? myPayslips : allPayslips;
+
+  async function handlePrintPayslip(id: string) {
+    try {
+      const html = await fetchPayslipHtml(id);
+      const win = window.open('', '_blank', 'width=800,height=700');
+      if (win) {
+        win.document.write(html);
+        win.document.close();
+        win.focus();
+      }
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -359,7 +375,7 @@ export function PayrollPage() {
                 <th className="px-4 py-3 text-right">Deductions</th>
                 <th className="px-4 py-3 text-right">Net Pay</th>
                 <th className="px-4 py-3">Status</th>
-                {canRunPayroll && tab === 'payslips' && <th className="px-4 py-3">Action</th>}
+                <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -399,9 +415,17 @@ export function PayrollPage() {
                         {p.status}
                       </span>
                     </td>
-                    {canRunPayroll && tab === 'payslips' && (
-                      <td className="px-4 py-3">
-                        {p.status === 'GENERATED' && (
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handlePrintPayslip(p.id)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-indigo-700"
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          Print
+                        </button>
+                        {canRunPayroll && tab === 'payslips' && p.status === 'GENERATED' && (
                           <button
                             type="button"
                             onClick={() => paidMutation.mutate(p.id)}
@@ -410,8 +434,8 @@ export function PayrollPage() {
                             Mark Paid
                           </button>
                         )}
-                      </td>
-                    )}
+                      </div>
+                    </td>
                   </tr>
                 ))
               )}

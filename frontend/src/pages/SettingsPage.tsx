@@ -1,6 +1,6 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, KeyRound, ShieldCheck, Trash2, User as UserIcon } from 'lucide-react';
+import { ArrowRight, Award, Camera, KeyRound, ShieldCheck, Trash2, User as UserIcon } from 'lucide-react';
 import { Avatar } from '../components/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -9,10 +9,18 @@ import {
   deleteMyAvatar,
   extractErrorMessage,
   fetchMyEmployeeProfile,
+  fetchMyJobChanges,
   updateMe,
   updateMyEmployeePhone,
   uploadMyAvatar,
 } from '../lib/api';
+import type { JobChangeType } from '../lib/types';
+
+const CAREER_BADGE: Record<JobChangeType, { label: string; bg: string; dot: string }> = {
+  PROMOTION: { label: 'Promotion', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
+  DEMOTION: { label: 'Demotion', bg: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
+  TRANSFER: { label: 'Transfer', bg: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500' },
+};
 
 function passwordStrength(pw: string): { label: string; pct: number; color: string } {
   if (!pw) return { label: '', pct: 0, color: 'bg-slate-200' };
@@ -45,6 +53,13 @@ export function SettingsPage() {
   const { data: empProfile } = useQuery({
     queryKey: ['my-employee-profile'],
     queryFn: fetchMyEmployeeProfile,
+    retry: false,
+  });
+
+  const { data: myJobChanges = [] } = useQuery({
+    queryKey: ['my-job-changes'],
+    queryFn: fetchMyJobChanges,
+    enabled: Boolean(empProfile),
     retry: false,
   });
 
@@ -357,6 +372,86 @@ export function SettingsPage() {
           </button>
         </form>
       </div>
+
+      {/* Read-only Career History */}
+      {myJobChanges.length > 0 && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="mb-4 flex items-center gap-2 text-base font-semibold text-slate-900">
+            <Award className="h-4 w-4 text-indigo-600" />
+            <h2>My Career History</h2>
+          </div>
+
+          <ol className="relative ml-3 space-y-4 border-l border-slate-200 pl-6">
+            {myJobChanges.map((jc) => {
+              const badge = CAREER_BADGE[jc.changeType];
+              const deptChanged = jc.previousDepartmentName !== jc.newDepartmentName;
+              const salaryChanged =
+                jc.newBaseSalary !== null && jc.newBaseSalary !== jc.previousBaseSalary;
+              return (
+                <li key={jc.id} className="relative">
+                  <span
+                    className={`absolute -left-[31px] top-1.5 h-3 w-3 rounded-full ring-4 ring-white ${badge.dot}`}
+                  />
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.bg}`}
+                      >
+                        {badge.label}
+                      </span>
+                      <span className="text-xs font-medium text-slate-500">
+                        Effective {jc.effectiveDate}
+                      </span>
+                    </div>
+
+                    <div className="mt-2 space-y-1 text-sm">
+                      <div className="flex flex-wrap items-center gap-1.5 font-medium text-slate-900">
+                        <span className="text-slate-500">
+                          {jc.previousDesignationTitle || 'Unassigned'}
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                        <span>{jc.newDesignationTitle || 'Unassigned'}</span>
+                      </div>
+
+                      {deptChanged && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                          <span>Department:</span>
+                          <span className="text-slate-400">
+                            {jc.previousDepartmentName || 'None'}
+                          </span>
+                          <ArrowRight className="h-3 w-3 text-slate-400" />
+                          <span className="font-medium text-slate-800">
+                            {jc.newDepartmentName || 'None'}
+                          </span>
+                        </div>
+                      )}
+
+                      {salaryChanged && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                          <span>Base Salary:</span>
+                          <span className="text-slate-400">
+                            {jc.previousBaseSalary !== null
+                              ? `$${Number(jc.previousBaseSalary).toLocaleString()}`
+                              : 'Not set'}
+                          </span>
+                          <ArrowRight className="h-3 w-3 text-slate-400" />
+                          <span className="font-semibold text-emerald-700">
+                            ${Number(jc.newBaseSalary).toLocaleString()}
+                          </span>
+                        </div>
+                      )}
+
+                      {jc.reason && (
+                        <p className="pt-1 text-xs italic text-slate-600">“{jc.reason}”</p>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
     </div>
   );
 }

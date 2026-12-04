@@ -1,6 +1,7 @@
 package com.openorg.hrms.user.web;
 
 import com.openorg.hrms.shared.config.OpenApiConfig;
+import com.openorg.hrms.user.dto.AdminResetPasswordRequest;
 import com.openorg.hrms.user.dto.CreateUserRequest;
 import com.openorg.hrms.user.dto.UpdateUserRolesRequest;
 import com.openorg.hrms.user.dto.UserResponse;
@@ -18,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -94,5 +96,16 @@ public class UserController {
             @PathVariable UUID id,
             @RequestParam boolean active) {
         return userService.setActiveStatus(id, active);
+    }
+
+    @PostMapping("/{id}/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Admin reset of another user's password (revokes target's active sessions)")
+    public void resetUserPassword(
+            @PathVariable UUID id,
+            @Valid @RequestBody AdminResetPasswordRequest request,
+            Authentication authentication) {
+        userService.resetPassword(id, request.newPassword(), authentication.getName());
     }
 }

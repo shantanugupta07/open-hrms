@@ -3,9 +3,12 @@ package com.openorg.hrms.employee.web;
 import com.openorg.hrms.employee.dto.AssignManagerRequest;
 import com.openorg.hrms.employee.dto.CreateEmployeeRequest;
 import com.openorg.hrms.employee.dto.EmployeeResponse;
+import com.openorg.hrms.employee.dto.JobChangeDtos.JobChangeResponse;
+import com.openorg.hrms.employee.dto.JobChangeDtos.PromoteDemoteRequest;
 import com.openorg.hrms.employee.dto.OrgTreeNode;
 import com.openorg.hrms.employee.dto.UpdateEmployeeRequest;
 import com.openorg.hrms.employee.model.EmploymentStatus;
+import com.openorg.hrms.employee.service.EmployeeJobChangeService;
 import com.openorg.hrms.employee.service.EmployeeService;
 import com.openorg.hrms.shared.config.OpenApiConfig;
 import com.openorg.hrms.user.security.UserPrincipal;
@@ -17,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,9 +31,11 @@ import org.springframework.web.bind.annotation.*;
 public class EmployeeController {
 
     private final EmployeeService employeeService;
+    private final EmployeeJobChangeService jobChangeService;
 
-    public EmployeeController(EmployeeService employeeService) {
+    public EmployeeController(EmployeeService employeeService, EmployeeJobChangeService jobChangeService) {
         this.employeeService = employeeService;
+        this.jobChangeService = jobChangeService;
     }
 
     @GetMapping
@@ -81,5 +87,26 @@ public class EmployeeController {
             @PathVariable UUID id,
             @RequestBody AssignManagerRequest request) {
         return employeeService.assignReportingManager(id, request.reportingManagerId());
+    }
+
+    @PostMapping("/{id}/job-changes")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    public JobChangeResponse promoteOrDemote(
+            @PathVariable UUID id,
+            @Valid @RequestBody PromoteDemoteRequest request,
+            Authentication authentication) {
+        return jobChangeService.recordJobChange(id, request, authentication.getName());
+    }
+
+    @GetMapping("/{id}/job-changes")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR', 'MANAGER', 'FINANCE')")
+    public List<JobChangeResponse> listJobChanges(@PathVariable UUID id) {
+        return jobChangeService.listHistory(id);
+    }
+
+    @GetMapping("/me/job-changes")
+    public List<JobChangeResponse> listMyJobChanges(@AuthenticationPrincipal UserPrincipal principal) {
+        return jobChangeService.listMyHistory(principal.getId());
     }
 }
