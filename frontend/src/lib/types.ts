@@ -93,6 +93,29 @@ export interface OrgTreeNode {
   directReports: OrgTreeNode[];
 }
 
+export type JobChangeType = 'PROMOTION' | 'DEMOTION' | 'TRANSFER';
+
+export interface JobChangeRecord {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  changeType: JobChangeType;
+  previousDesignationId: string | null;
+  previousDesignationTitle: string | null;
+  newDesignationId: string | null;
+  newDesignationTitle: string | null;
+  previousDepartmentId: string | null;
+  previousDepartmentName: string | null;
+  newDepartmentId: string | null;
+  newDepartmentName: string | null;
+  previousBaseSalary: number | null;
+  newBaseSalary: number | null;
+  effectiveDate: string;
+  reason: string | null;
+  recordedBy: string;
+  createdAt: string;
+}
+
 export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 export type AttendanceStatus = 'PRESENT' | 'HALF_DAY' | 'ON_LEAVE' | 'REGULARIZED';
 
@@ -199,6 +222,21 @@ export interface ProjectAllocation {
   overrideHourlyRate: number | null;
   effectiveHourlyRate: number;
   billingCurrency: string;
+  allocationPercent: number;
+  startDate: string | null;
+  endDate: string | null;
+  active: boolean;
+}
+
+export interface MyProjectAllocation {
+  allocationId: string;
+  projectId: string;
+  projectCode: string;
+  projectName: string;
+  clientName: string;
+  projectType: ProjectType;
+  projectStatus: ProjectStatus;
+  roleOnProject: string | null;
   allocationPercent: number;
   startDate: string | null;
   endDate: string | null;

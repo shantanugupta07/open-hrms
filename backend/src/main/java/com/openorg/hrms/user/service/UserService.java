@@ -7,13 +7,17 @@ import com.openorg.hrms.user.dto.UserResponse;
 import com.openorg.hrms.user.model.Role;
 import com.openorg.hrms.user.model.RoleName;
 import com.openorg.hrms.user.model.User;
+import com.openorg.hrms.user.repository.RefreshTokenRepository;
 import com.openorg.hrms.user.repository.RoleRepository;
 import com.openorg.hrms.user.repository.UserRepository;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,16 +25,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserService {
 
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
+
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
 
     public UserService(
             UserRepository userRepository,
             RoleRepository roleRepository,
+            RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -94,6 +103,16 @@ public class UserService {
         User user = findEntityById(userId);
         user.setActive(active);
         return UserResponse.from(userRepository.save(user));
+    }
+
+    @Transactional
+    public void resetPassword(UUID targetUserId, String newPassword, String actorEmail) {
+        User target = findEntityById(targetUserId);
+        target.setPasswordHash(passwordEncoder.encode(newPassword));
+        userRepository.save(target);
+        refreshTokenRepository.revokeAllActiveByUserId(target.getId(), Instant.now());
+        log.info("Admin '{}' reset password and revoked active sessions for user '{}'.",
+                actorEmail, target.getEmail());
     }
 
     private Set<Role> resolveRoles(Set<RoleName> roleNames) {

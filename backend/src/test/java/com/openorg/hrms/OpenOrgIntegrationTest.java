@@ -133,5 +133,102 @@ class OpenOrgIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"admin@openorg.com\",\"password\":\"NewAdmin@123\"}"))
                 .andExpect(status().isOk());
+
+        // 8. Pure EMPLOYEE visibility controls (403 on org-wide clients/projects, 200 on rate-free my-allocations)
+        MvcResult empLogin = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"alice@openorg.com\",\"password\":\"Employee@123\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String empToken = objectMapper.readTree(empLogin.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        mockMvc.perform(get("/api/v1/clients").header("Authorization", "Bearer " + empToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/projects").header("Authorization", "Bearer " + empToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/projects/my-allocations").header("Authorization", "Bearer " + empToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].overrideHourlyRate").doesNotExist());
+        mockMvc.perform(get("/api/v1/payroll/payslips/my").header("Authorization", "Bearer " + empToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+
+        // 9. Admin password reset for another user (403 for EMPLOYEE, 204 for ADMIN + login with new password)
+        String aliceUserId = objectMapper.readTree(empLogin.getResponse().getContentAsString())
+                .get("user").get("id").asText();
+
+        mockMvc.perform(post("/api/v1/users/" + aliceUserId + "/reset-password")
+                        .header("Authorization", "Bearer " + empToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"TempPass@999\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/users/" + aliceUserId + "/reset-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"TempPass@999\"}"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"alice@openorg.com\",\"password\":\"Employee@123\"}"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"alice@openorg.com\",\"password\":\"TempPass@999\"}"))
+                .andExpect(status().isOk());
+
+        // 10. Promotion & Demotion with event-driven Payroll salary sync (403 for EMPLOYEE, 201 for ADMIN/HR)
+        MvcResult empMeRes = mockMvc.perform(get("/api/v1/employees/me")
+                        .header("Authorization", "Bearer " + empToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        String aliceEmpId = objectMapper.readTree(empMeRes.getResponse().getContentAsString()).get("id").asText();
+
+        MvcResult desigRes = mockMvc.perform(get("/api/v1/designations")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode desigs = objectMapper.readTree(desigRes.getResponse().getContentAsString());
+        String mgrDesigId = "";
+        String sweDesigId = "";
+        for (JsonNode d : desigs) {
+            if ("Engineering Manager".equals(d.get("title").asText())) mgrDesigId = d.get("id").asText();
+            if ("Software Engineer".equals(d.get("title").asText())) sweDesigId = d.get("id").asText();
+        }
+
+        mockMvc.perform(post("/api/v1/employees/" + aliceEmpId + "/job-changes")
+                        .header("Authorization", "Bearer " + empToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"changeType\":\"PROMOTION\",\"newDesignationId\":\"" + mgrDesigId + "\",\"effectiveDate\":\"2026-12-04\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/employees/" + aliceEmpId + "/job-changes")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"changeType\":\"PROMOTION\",\"newDesignationId\":\"" + mgrDesigId
+                                + "\",\"newBaseSalary\":10500.00,\"effectiveDate\":\"2026-12-04\",\"reason\":\"Outstanding Q4 leadership\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.changeType").value("PROMOTION"))
+                .andExpect(jsonPath("$.newDesignationTitle").value("Engineering Manager"))
+                .andExpect(jsonPath("$.previousBaseSalary").value(8500.0))
+                .andExpect(jsonPath("$.newBaseSalary").value(10500.0));
+
+        mockMvc.perform(post("/api/v1/employees/" + aliceEmpId + "/job-changes")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"changeType\":\"DEMOTION\",\"newDesignationId\":\"" + sweDesigId
+                                + "\",\"newBaseSalary\":8000.00,\"effectiveDate\":\"2026-12-04\",\"reason\":\"Role realignment\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.changeType").value("DEMOTION"))
+                .andExpect(jsonPath("$.previousBaseSalary").value(10500.0));
+
+        mockMvc.perform(get("/api/v1/employees/" + aliceEmpId + "/job-changes")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
     }
 }

@@ -61,6 +61,15 @@ public class ProjectService {
     }
 
     @Transactional(readOnly = true)
+    public List<MyProjectAllocationResponse> listMyAllocations(UserPrincipal principal) {
+        Employee emp = employeeService.findEntityByUserId(principal.getId());
+        return allocationRepository.findByEmployeeIdAndActiveTrue(emp.getId()).stream()
+                .sorted(Comparator.comparing(a -> a.getProject().getName(), String.CASE_INSENSITIVE_ORDER))
+                .map(MyProjectAllocationResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public Project findEntityById(UUID id) {
         return projectRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found: " + id));

@@ -15,9 +15,12 @@ import type {
   InvoiceDetail,
   InvoiceStatus,
   InvoiceSummary,
+  JobChangeRecord,
+  JobChangeType,
   LeaveBalance,
   LeaveRequest,
   LeaveType,
+  MyProjectAllocation,
   OrgTreeNode,
   Payslip,
   PayslipBatchItemResult,
@@ -174,6 +177,9 @@ export const createUser = (payload: {
 export const updateUserStatus = (id: string, active: boolean) =>
   api.patch<User>(`/users/${id}/status`, null, { params: { active } }).then((r) => r.data);
 
+export const adminResetUserPassword = (id: string, newPassword: string) =>
+  api.post(`/users/${id}/reset-password`, { newPassword }).then(() => undefined);
+
 // Departments & Designations
 export const fetchDepartments = () => api.get<Department[]>('/departments').then((r) => r.data);
 export const fetchDepartmentTree = () =>
@@ -258,6 +264,25 @@ export const updateEmployee = (
 export const assignEmployeeManager = (id: string, reportingManagerId: string | null) =>
   api.patch<Employee>(`/employees/${id}/manager`, { reportingManagerId }).then((r) => r.data);
 
+export const recordEmployeeJobChange = (
+  id: string,
+  payload: {
+    changeType: JobChangeType;
+    newDesignationId?: string | null;
+    newDepartmentId?: string | null;
+    newReportingManagerId?: string | null;
+    newBaseSalary?: number | null;
+    effectiveDate: string;
+    reason?: string;
+  },
+) => api.post<JobChangeRecord>(`/employees/${id}/job-changes`, payload).then((r) => r.data);
+
+export const fetchEmployeeJobChanges = (id: string) =>
+  api.get<JobChangeRecord[]>(`/employees/${id}/job-changes`).then((r) => r.data);
+
+export const fetchMyJobChanges = () =>
+  api.get<JobChangeRecord[]>('/employees/me/job-changes').then((r) => r.data);
+
 // Holidays & Leave
 export const fetchHolidays = (year?: number) =>
   api.get<Holiday[]>('/holidays', { params: year ? { year } : {} }).then((r) => r.data);
@@ -321,6 +346,8 @@ export const createClient = (payload: {
 
 export const fetchProjects = () => api.get<Project[]>('/projects').then((r) => r.data);
 export const fetchMyProjects = () => api.get<Project[]>('/projects/my').then((r) => r.data);
+export const fetchMyProjectAllocations = () =>
+  api.get<MyProjectAllocation[]>('/projects/my-allocations').then((r) => r.data);
 export const createProject = (payload: {
   clientId: string;
   code: string;
@@ -451,3 +478,6 @@ export const fetchAllPayslips = () => api.get<Payslip[]>('/payroll/payslips').th
 export const fetchMyPayslips = () => api.get<Payslip[]>('/payroll/payslips/my').then((r) => r.data);
 export const markPayslipPaid = (id: string) =>
   api.post<Payslip>(`/payroll/payslips/${id}/mark-paid`).then((r) => r.data);
+
+export const fetchPayslipHtml = (id: string) =>
+  api.get<string>(`/payroll/payslips/${id}/html`, { responseType: 'text' }).then((r) => r.data);

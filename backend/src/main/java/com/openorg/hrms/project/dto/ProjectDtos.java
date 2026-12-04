@@ -128,4 +128,38 @@ public final class ProjectDtos {
                     a.isActive());
         }
     }
+
+    /**
+     * Rate-free projection for regular employees viewing their own assigned projects.
+     * Deliberately excludes defaultHourlyRate and overrideHourlyRate.
+     */
+    public record MyProjectAllocationResponse(
+            UUID allocationId,
+            UUID projectId,
+            String projectCode,
+            String projectName,
+            String clientName,
+            ProjectType projectType,
+            ProjectStatus projectStatus,
+            String roleOnProject,
+            int allocationPercent,
+            LocalDate startDate,
+            LocalDate endDate,
+            boolean active) {
+        public static MyProjectAllocationResponse from(ProjectAllocation a) {
+            return new MyProjectAllocationResponse(
+                    a.getId(),
+                    a.getProject().getId(),
+                    a.getProject().getCode(),
+                    a.getProject().getName(),
+                    a.getProject().getClient().getName(),
+                    a.getProject().getProjectType(),
+                    a.getProject().getStatus(),
+                    a.getRoleOnProject(),
+                    a.getAllocationPercent(),
+                    a.getStartDate(),
+                    a.getEndDate(),
+                    a.isActive());
+        }
+    }
 }

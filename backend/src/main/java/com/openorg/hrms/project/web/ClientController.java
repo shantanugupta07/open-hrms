@@ -26,6 +26,7 @@ public class ClientController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'FINANCE')")
     public List<ClientResponse> listAll() {
         return clientService.listAll();
     }

@@ -36,6 +36,7 @@ export function Layout() {
 
   const canApproveLeaves = hasAnyRole('ADMIN', 'HR', 'MANAGER');
   const canApproveTimesheets = hasAnyRole('ADMIN', 'MANAGER', 'FINANCE');
+  const isStaffManager = hasAnyRole('ADMIN', 'HR', 'MANAGER', 'FINANCE');
 
   const { data: teamLeaves = [] } = useQuery({
     queryKey: ['team-leaves'],
@@ -93,6 +94,7 @@ export function Layout() {
           visible: true,
           badge: 0,
         },
+        { to: '/my-projects', label: 'My Projects', icon: Briefcase, end: false, visible: true, badge: 0 },
       ],
     },
     {
@@ -114,7 +116,14 @@ export function Layout() {
           visible: canApproveTimesheets,
           badge: pendingTimesheetCount,
         },
-        { to: '/projects', label: 'Clients & Projects', icon: Briefcase, end: false, visible: true, badge: 0 },
+        {
+          to: '/projects',
+          label: 'Clients & Projects',
+          icon: Briefcase,
+          end: false,
+          visible: isStaffManager,
+          badge: 0,
+        },
         {
           to: '/invoices',
           label: 'Billing & Invoices',
@@ -136,9 +145,9 @@ export function Layout() {
     {
       title: 'Organization',
       items: [
-        { to: '/employees', label: 'Employee Directory', icon: Users, end: false, visible: true, badge: 0 },
-        { to: '/departments', label: 'Departments', icon: Building2, end: false, visible: true, badge: 0 },
-        { to: '/org-tree', label: 'Org Hierarchy', icon: Network, end: false, visible: true, badge: 0 },
+        { to: '/employees', label: 'Employee Directory', icon: Users, end: false, visible: isStaffManager, badge: 0 },
+        { to: '/departments', label: 'Departments', icon: Building2, end: false, visible: isStaffManager, badge: 0 },
+        { to: '/org-tree', label: 'Org Hierarchy', icon: Network, end: false, visible: isStaffManager, badge: 0 },
         { to: '/users', label: 'Users & Roles', icon: Shield, end: false, visible: hasAnyRole('ADMIN', 'HR'), badge: 0 },
       ],
     },

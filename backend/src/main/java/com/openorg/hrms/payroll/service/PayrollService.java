@@ -8,6 +8,7 @@ import com.openorg.hrms.payroll.model.PayslipStatus;
 import com.openorg.hrms.payroll.model.SalaryStructure;
 import com.openorg.hrms.payroll.repository.PayslipRepository;
 import com.openorg.hrms.payroll.repository.SalaryStructureRepository;
+import com.openorg.hrms.shared.event.EmployeeSalaryRevisionEvent;
 import com.openorg.hrms.shared.exception.BusinessRuleException;
 import com.openorg.hrms.shared.exception.ConflictException;
 import com.openorg.hrms.shared.exception.ResourceNotFoundException;
@@ -18,6 +19,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.event.EventListener;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -81,6 +83,26 @@ public class PayrollService {
         s.setActive(req.active() == null || req.active());
 
         return SalaryStructureResponse.from(salaryStructureRepository.save(s));
+    }
+
+    @EventListener
+    @Transactional
+    public void onEmployeeSalaryRevision(EmployeeSalaryRevisionEvent event) {
+        Employee emp = employeeService.findEntityById(event.getEmployeeId());
+        SalaryStructure s = salaryStructureRepository.findByEmployeeId(emp.getId())
+                .orElseGet(() -> {
+                    SalaryStructure created = new SalaryStructure();
+                    created.setEmployee(emp);
+                    created.setCurrency("USD");
+                    created.setActive(true);
+                    return created;
+                });
+        if (s.getId() != null) {
+            event.setPreviousBaseSalary(s.getBaseSalary());
+        }
+        s.setBaseSalary(nonNull(event.getNewBaseSalary()));
+        s.setEffectiveFrom(event.getEffectiveDate());
+        salaryStructureRepository.save(s);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

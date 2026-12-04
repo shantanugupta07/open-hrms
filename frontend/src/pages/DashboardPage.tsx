@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
+  Briefcase,
   Calendar,
   Check,
   Clock,
@@ -11,6 +12,7 @@ import {
   Square,
   TrendingUp,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import {
@@ -37,6 +39,8 @@ import {
   fetchHolidays,
   fetchMyAttendance,
   fetchMyLeaveBalances,
+  fetchMyPayslips,
+  fetchMyProjectAllocations,
   fetchMyWeeklyTimesheet,
   fetchTeamLeaves,
   fetchTeamTimesheets,
@@ -76,6 +80,14 @@ export function DashboardPage() {
   const { data: holidays = [] } = useQuery({
     queryKey: ['holidays'],
     queryFn: () => fetchHolidays(new Date().getUTCFullYear()),
+  });
+  const { data: myProjects = [] } = useQuery({
+    queryKey: ['my-project-allocations'],
+    queryFn: fetchMyProjectAllocations,
+  });
+  const { data: myPayslips = [] } = useQuery({
+    queryKey: ['my-payslips'],
+    queryFn: fetchMyPayslips,
   });
 
   const { data: teamLeaves = [] } = useQuery({
@@ -188,6 +200,31 @@ export function DashboardPage() {
   const upcomingHolidays = holidays.filter((h) => h.holidayDate >= todayIso).slice(0, 4);
   const paidBalances = leaveBalances.filter((b) => b.paid).slice(0, 3);
   const weeklyHoursPct = Math.min(100, Math.round(((weeklyTs?.totalHours ?? 0) / 40) * 100));
+  const latestPayslip = myPayslips[0] || null;
+
+  const dailyHoursChart = useMemo(() => {
+    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const byDate: Record<string, { billable: number; nonBillable: number }> = {};
+    for (const e of weeklyTs?.entries ?? []) {
+      if (!byDate[e.workDate]) byDate[e.workDate] = { billable: 0, nonBillable: 0 };
+      if (e.billable) byDate[e.workDate].billable += Number(e.hours);
+      else byDate[e.workDate].nonBillable += Number(e.hours);
+    }
+    if (!weeklyTs?.weekStart) {
+      return labels.map((day) => ({ day, billable: 0, nonBillable: 0 }));
+    }
+    const start = new Date(`${weeklyTs.weekStart}T00:00:00Z`);
+    return labels.map((day, idx) => {
+      const d = new Date(start);
+      d.setUTCDate(start.getUTCDate() + idx);
+      const iso = d.toISOString().slice(0, 10);
+      return {
+        day,
+        billable: byDate[iso]?.billable ?? 0,
+        nonBillable: byDate[iso]?.nonBillable ?? 0,
+      };
+    });
+  }, [weeklyTs]);
 
   return (
     <div className="space-y-6">
@@ -470,6 +507,102 @@ export function DashboardPage() {
           </div>
         </section>
       )}
+
+      {/* Employee Personal Insights Row: Daily Hours Chart + My Projects & Latest Payslip */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="mb-4 flex items-center justify-between">
+            <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <Clock className="h-4 w-4 text-indigo-600" />
+              My Daily Hours This Week
+            </span>
+            <Link to="/timesheets" className="text-xs font-medium text-indigo-600 hover:underline">
+              Timesheet Grid →
+            </Link>
+          </div>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dailyHoursChart} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748b' }} />
+                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                <Tooltip />
+                <Bar dataKey="billable" name="Billable (h)" stackId="a" fill="#10b981" />
+                <Bar dataKey="nonBillable" name="Non-Billable (h)" stackId="a" fill="#94a3b8" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <Briefcase className="h-4 w-4 text-indigo-600" />
+                My Active Projects ({myProjects.length})
+              </span>
+              <Link to="/my-projects" className="text-xs font-medium text-indigo-600 hover:underline">
+                View All →
+              </Link>
+            </div>
+            {myProjects.length === 0 ? (
+              <p className="text-xs text-slate-400">No active project assignments yet.</p>
+            ) : (
+              <ul className="divide-y divide-slate-100 text-sm">
+                {myProjects.slice(0, 3).map((p) => (
+                  <li key={p.allocationId} className="flex items-center justify-between py-2">
+                    <div>
+                      <div className="font-medium text-slate-900">{p.projectName}</div>
+                      <div className="text-xs text-slate-500">
+                        {p.clientName} · {p.roleOnProject || 'Team Member'}
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                      {p.allocationPercent}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <Wallet className="h-4 w-4 text-emerald-600" />
+                Latest Payslip
+              </span>
+              <Link to="/payroll" className="text-xs font-medium text-indigo-600 hover:underline">
+                All Payslips →
+              </Link>
+            </div>
+            {latestPayslip ? (
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-xl font-bold text-slate-900">
+                    {latestPayslip.currency} {latestPayslip.netPay}
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Period {latestPayslip.payYear}-{String(latestPayslip.payMonth).padStart(2, '0')} · Gross{' '}
+                    {latestPayslip.currency} {latestPayslip.grossPay}
+                  </div>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    latestPayslip.status === 'PAID'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-amber-50 text-amber-700'
+                  }`}
+                >
+                  {latestPayslip.status}
+                </span>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400">No payslips generated yet.</p>
+            )}
+          </section>
+        </div>
+      </div>
 
       {/* Role-Specific Visual Analytics Row */}
       <div className="grid gap-6 lg:grid-cols-2">

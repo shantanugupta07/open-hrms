@@ -28,6 +28,7 @@ public class ProjectController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'FINANCE', 'HR')")
     public List<ProjectResponse> list(
             @RequestParam(required = false) UUID clientId,
             @RequestParam(required = false) ProjectStatus status) {
@@ -39,7 +40,13 @@ public class ProjectController {
         return projectService.listMyProjects(principal);
     }
 
+    @GetMapping("/my-allocations")
+    public List<MyProjectAllocationResponse> listMyAllocations(@AuthenticationPrincipal UserPrincipal principal) {
+        return projectService.listMyAllocations(principal);
+    }
+
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'FINANCE', 'HR')")
     public ProjectResponse getOne(@PathVariable UUID id) {
         return projectService.getById(id);
     }
@@ -58,6 +65,7 @@ public class ProjectController {
     }
 
     @GetMapping("/{projectId}/allocations")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'FINANCE', 'HR')")
     public List<AllocationResponse> listAllocations(@PathVariable UUID projectId) {
         return projectService.listAllocations(projectId);
     }
