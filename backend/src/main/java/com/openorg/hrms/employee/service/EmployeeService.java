@@ -68,6 +68,18 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
+    public EmployeeResponse getMyProfile(UUID userId) {
+        return EmployeeResponse.from(findEntityByUserId(userId));
+    }
+
+    @Transactional
+    public EmployeeResponse updateMyPhone(UUID userId, String phone) {
+        Employee emp = findEntityByUserId(userId);
+        emp.setPhone(phone != null ? phone.trim() : null);
+        return EmployeeResponse.from(employeeRepository.save(emp));
+    }
+
+    @Transactional(readOnly = true)
     public Employee findEntityByUserId(UUID userId) {
         return employeeRepository.findByUserId(userId)
                 .orElseThrow(() -> new BusinessRuleException("No employee profile is linked to this user account."));
@@ -227,12 +239,14 @@ public class EmployeeService {
         return byManager.getOrDefault(managerKey, List.of()).stream()
                 .sorted(Comparator.comparing(Employee::getFullName, String.CASE_INSENSITIVE_ORDER))
                 .map(emp -> {
+                    String avatarUrl = emp.getUser() != null ? emp.getUser().buildAvatarUrl() : null;
                     if (!pathVisited.add(emp.getId())) {
                         return new OrgTreeNode(
                                 emp.getId(),
                                 emp.getEmployeeCode(),
                                 emp.getFullName(),
                                 emp.getWorkEmail(),
+                                avatarUrl,
                                 emp.getDepartment() != null ? emp.getDepartment().getName() : null,
                                 emp.getDesignation() != null ? emp.getDesignation().getTitle() : null,
                                 emp.getEmploymentStatus(),
@@ -245,6 +259,7 @@ public class EmployeeService {
                             emp.getEmployeeCode(),
                             emp.getFullName(),
                             emp.getWorkEmail(),
+                            avatarUrl,
                             emp.getDepartment() != null ? emp.getDepartment().getName() : null,
                             emp.getDesignation() != null ? emp.getDesignation().getTitle() : null,
                             emp.getEmploymentStatus(),

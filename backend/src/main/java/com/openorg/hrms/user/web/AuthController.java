@@ -1,26 +1,21 @@
 package com.openorg.hrms.user.web;
 
 import com.openorg.hrms.shared.config.OpenApiConfig;
-import com.openorg.hrms.user.dto.AuthResponse;
-import com.openorg.hrms.user.dto.LoginRequest;
-import com.openorg.hrms.user.dto.RefreshTokenRequest;
-import com.openorg.hrms.user.dto.UserResponse;
+import com.openorg.hrms.user.dto.*;
 import com.openorg.hrms.user.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Authentication", description = "Login, refresh token rotation, logout, and current user endpoints")
+@Tag(name = "Authentication", description = "Login, refresh token rotation, profile, avatar, and password self-service")
 public class AuthController {
 
     private final AuthService authService;
@@ -55,5 +50,40 @@ public class AuthController {
     @Operation(summary = "Get the currently authenticated user profile")
     public UserResponse me(Authentication authentication) {
         return authService.getCurrentUser(authentication.getName());
+    }
+
+    @PutMapping("/me")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
+    @Operation(summary = "Update the currently authenticated user's profile")
+    public UserResponse updateMe(
+            Authentication authentication,
+            @Valid @RequestBody UpdateProfileRequest request) {
+        return authService.updateProfile(authentication.getName(), request);
+    }
+
+    @PostMapping("/change-password")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
+    @Operation(summary = "Change the currently authenticated user's password")
+    public ResponseEntity<Void> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(authentication.getName(), request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
+    @Operation(summary = "Upload or replace the current user's display picture (PNG/JPEG/WebP, max 2 MB)")
+    public UserResponse uploadAvatar(
+            Authentication authentication,
+            @RequestPart("file") MultipartFile file) {
+        return authService.uploadAvatar(authentication.getName(), file);
+    }
+
+    @DeleteMapping("/me/avatar")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
+    @Operation(summary = "Remove the current user's display picture")
+    public UserResponse deleteAvatar(Authentication authentication) {
+        return authService.deleteAvatar(authentication.getName());
     }
 }

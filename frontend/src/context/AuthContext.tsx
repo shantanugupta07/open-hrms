@@ -16,6 +16,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  setUser: (user: User | null) => void;
   hasAnyRole: (...roles: RoleName[]) => boolean;
 }
 
@@ -65,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(user),
         login,
         logout,
+        setUser,
         hasAnyRole,
       }}
     >

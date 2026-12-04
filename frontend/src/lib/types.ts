@@ -17,6 +17,7 @@ export interface User {
   fullName: string;
   active: boolean;
   roles: RoleName[];
+  avatarUrl: string | null;
   lastLoginAt: string | null;
   createdAt: string;
 }
@@ -62,6 +63,7 @@ export interface Employee {
   id: string;
   employeeCode: string;
   userId: string | null;
+  avatarUrl: string | null;
   firstName: string;
   lastName: string;
   fullName: string;
@@ -84,6 +86,7 @@ export interface OrgTreeNode {
   employeeCode: string;
   fullName: string;
   workEmail: string;
+  avatarUrl: string | null;
   departmentName: string | null;
   designationTitle: string | null;
   employmentStatus: EmploymentStatus;

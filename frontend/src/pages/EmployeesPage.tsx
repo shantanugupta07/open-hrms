@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { Avatar } from '../components/Avatar';
 import { useAuth } from '../context/AuthContext';
 import {
   createEmployee,
@@ -173,14 +174,19 @@ export function EmployeesPage() {
               employees.map((emp) => (
                 <tr key={emp.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
-                    <Link
-                      to={`/employees/${emp.id}`}
-                      className="font-medium text-indigo-700 hover:underline"
-                    >
-                      {emp.fullName}
-                    </Link>
-                    <div className="text-xs text-slate-500">
-                      {emp.employeeCode} · {emp.workEmail}
+                    <div className="flex items-center gap-3">
+                      <Avatar name={emp.fullName} avatarUrl={emp.avatarUrl} size="sm" />
+                      <div>
+                        <Link
+                          to={`/employees/${emp.id}`}
+                          className="font-medium text-indigo-700 hover:underline"
+                        >
+                          {emp.fullName}
+                        </Link>
+                        <div className="text-xs text-slate-500">
+                          {emp.employeeCode} · {emp.workEmail}
+                        </div>
+                      </div>
                     </div>
                   </td>
                   <td className="px-4 py-3 text-slate-700">{emp.departmentName || '—'}</td>

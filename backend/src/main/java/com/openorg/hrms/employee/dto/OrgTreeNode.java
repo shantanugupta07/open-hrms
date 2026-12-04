@@ -9,6 +9,7 @@ public record OrgTreeNode(
         String employeeCode,
         String fullName,
         String workEmail,
+        String avatarUrl,
         String departmentName,
         String designationTitle,
         EmploymentStatus employmentStatus,
