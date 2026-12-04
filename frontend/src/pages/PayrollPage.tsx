@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   extractErrorMessage,
@@ -13,6 +13,7 @@ import {
   runMonthlyPayrollBatch,
   upsertSalaryStructure,
 } from '../lib/api';
+import { exportToCsv } from '../lib/exportCsv';
 import type { PayslipBatchItemResult } from '../lib/types';
 
 export function PayrollPage() {
@@ -151,8 +152,36 @@ export function PayrollPage() {
             Salary templates and concurrent monthly batch payslip generation
           </p>
         </div>
-        {isPayrollAdmin && (
-          <div className="flex rounded-lg border border-slate-200 bg-white p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={(tab === 'my' ? myPayslips : allPayslips).length === 0}
+            onClick={() => {
+              const list = tab === 'my' || !isPayrollAdmin ? myPayslips : allPayslips;
+              exportToCsv(
+                `openorg-payslips-${payYear}-${String(payMonth).padStart(2, '0')}.csv`,
+                ['Employee Code', 'Employee Name', 'Year', 'Month', 'Currency', 'Gross Pay', 'Tax', 'Other Deductions', 'Net Pay', 'Status'],
+                list.map((p) => [
+                  p.employeeCode,
+                  p.employeeName,
+                  p.payYear,
+                  p.payMonth,
+                  p.currency,
+                  p.grossPay,
+                  p.taxDeduction,
+                  p.otherDeductions,
+                  p.netPay,
+                  p.status,
+                ]),
+              );
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+          {isPayrollAdmin && (
+            <div className="flex rounded-xl border border-slate-200 bg-white p-1">
             <button
               type="button"
               onClick={() => setTab('payslips')}
@@ -181,7 +210,8 @@ export function PayrollPage() {
               My Payslips ({myPayslips.length})
             </button>
           </div>
-        )}
+          )}
+        </div>
       </div>
 
       {error && (

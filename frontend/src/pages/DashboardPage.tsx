@@ -26,6 +26,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Avatar } from '../components/Avatar';
+import { ProgressRing } from '../components/ui/ProgressRing';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -633,11 +634,26 @@ export function DashboardPage() {
 
         {isFinanceOrAdmin && analytics && (
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <DollarSign className="h-4 w-4 text-emerald-600" />
-                Billing Overview (YTD · {analytics.orgUtilizationPercent}% Utilization)
-              </span>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <ProgressRing
+                  value={Math.round(Number(analytics.orgUtilizationPercent))}
+                  max={100}
+                  size={52}
+                  strokeWidth={5}
+                  colorClass="stroke-emerald-600 dark:stroke-emerald-400"
+                  label={`${Math.round(Number(analytics.orgUtilizationPercent))}%`}
+                />
+                <div>
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                    <DollarSign className="h-4 w-4 text-emerald-600" />
+                    Billing &amp; Utilization (YTD)
+                  </span>
+                  <span className="text-xs tabular-nums text-slate-500">
+                    {analytics.orgBillableHours}h billable · {analytics.orgNonBillableHours}h internal
+                  </span>
+                </div>
+              </div>
               <Link to="/analytics" className="text-xs font-medium text-indigo-600 hover:underline">
                 Full Analytics →
               </Link>
