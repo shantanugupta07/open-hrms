@@ -34,7 +34,9 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { API_ORIGIN, fetchMyPayslips, fetchTeamLeaves, fetchTeamTimesheets } from '../lib/api';
 import { Avatar } from './Avatar';
+import { BrandMark } from './BrandMark';
 import { CommandPalette } from './CommandPalette';
+import { WorkdayDock } from './WorkdayDock';
 
 const SIDEBAR_COLLAPSED_KEY = 'openorg_sidebar_collapsed';
 
@@ -45,11 +47,11 @@ const ROUTE_BREADCRUMBS: Record<string, { section: string; label: string }> = {
   '/payroll': { section: 'Workspace', label: 'Payroll & Payslips' },
   '/my-projects': { section: 'Workspace', label: 'My Projects' },
   '/settings': { section: 'Account', label: 'Profile & Settings' },
-  '/approvals': { section: 'Approvals & Ops', label: 'Leave Approvals' },
-  '/timesheet-approvals': { section: 'Approvals & Ops', label: 'Timesheet Approvals' },
-  '/projects': { section: 'Approvals & Ops', label: 'Clients & Projects' },
-  '/invoices': { section: 'Approvals & Ops', label: 'Billing & Invoices' },
-  '/analytics': { section: 'Approvals & Ops', label: 'Finance Analytics' },
+  '/approvals': { section: 'Operations', label: 'Leave Approvals' },
+  '/timesheet-approvals': { section: 'Operations', label: 'Timesheet Approvals' },
+  '/projects': { section: 'Operations', label: 'Clients & Projects' },
+  '/invoices': { section: 'Operations', label: 'Billing & Invoices' },
+  '/analytics': { section: 'Operations', label: 'Finance Analytics' },
   '/employees': { section: 'Organization', label: 'Employee Directory' },
   '/departments': { section: 'Organization', label: 'Departments' },
   '/org-tree': { section: 'Organization', label: 'Org Hierarchy' },
@@ -113,7 +115,7 @@ export function Layout() {
         title: `${pendingLeaveCount} Leave ${pendingLeaveCount === 1 ? 'Request' : 'Requests'} Pending`,
         detail: 'Review and approve team time-off requests',
         to: '/approvals',
-        tone: 'bg-amber-500',
+        tone: 'bg-[#C45D3E]',
       });
     }
     if (canApproveTimesheets && pendingTimesheetCount > 0) {
@@ -122,7 +124,7 @@ export function Layout() {
         title: `${pendingTimesheetCount} Submitted ${pendingTimesheetCount === 1 ? 'Timesheet' : 'Timesheets'}`,
         detail: 'Awaiting manager or finance approval',
         to: '/timesheet-approvals',
-        tone: 'bg-indigo-500',
+        tone: 'bg-[#C99738]',
       });
     }
     if (latestPayslip) {
@@ -131,7 +133,7 @@ export function Layout() {
         title: `Payslip Ready (${latestPayslip.payYear}-${String(latestPayslip.payMonth).padStart(2, '0')})`,
         detail: `Status: ${latestPayslip.status} · Net ${latestPayslip.currency} ${Number(latestPayslip.netPay).toLocaleString()}`,
         to: '/payroll',
-        tone: 'bg-emerald-500',
+        tone: 'bg-[#1B4D3E]',
       });
     }
     return items;
@@ -146,7 +148,7 @@ export function Layout() {
       return { section: 'Organization', label: 'Employee Profile' };
     }
     if (location.pathname.startsWith('/invoices/')) {
-      return { section: 'Approvals & Ops', label: 'Invoice Detail' };
+      return { section: 'Operations', label: 'Invoice Detail' };
     }
     return ROUTE_BREADCRUMBS[location.pathname] || { section: 'Workspace', label: 'Dashboard' };
   }, [location.pathname]);
@@ -215,7 +217,7 @@ export function Layout() {
       ],
     },
     {
-      title: 'Approvals & Ops',
+      title: 'Operations',
       items: [
         {
           to: '/approvals',
@@ -280,21 +282,19 @@ export function Layout() {
     return (
       <>
         <div
-          className={`flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-4 dark:border-slate-800 ${
+          className={`flex shrink-0 items-center justify-between px-4 py-5 ${
             isCompact ? 'justify-center px-2' : ''
           }`}
         >
           <Link to="/" className="flex items-center gap-3 overflow-hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 font-display text-sm font-extrabold text-white shadow-sm ring-1 ring-indigo-500/20">
-              OO
-            </div>
+            <BrandMark className="h-9 w-9" />
             {!isCompact && (
               <div className="min-w-0">
-                <div className="truncate font-display text-sm font-bold tracking-tight text-slate-900 dark:text-slate-50">
-                  OpenOrg HRMS
+                <div className="truncate font-editorial text-base font-semibold tracking-tight text-[#1A1815] dark:text-[#F4EFE6]">
+                  OpenOrg
                 </div>
-                <div className="truncate text-[11px] font-medium text-slate-400">
-                  Workforce &amp; Billing Suite
+                <div className="truncate font-mono text-[10px] uppercase tracking-widest text-[#7A7267] dark:text-[#8E8578]">
+                  People &amp; Billing
                 </div>
               </div>
             )}
@@ -303,25 +303,25 @@ export function Layout() {
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-lg p-1.5 text-[#7A7267] hover:bg-[#E5DEC9]/60 hover:text-[#1A1815] dark:hover:bg-[#2A2621]"
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto p-3">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
           {navGroups.map((group) => {
             const visibleItems = group.items.filter((i) => i.visible);
             if (visibleItems.length === 0) return null;
             return (
               <div key={group.title}>
                 {!isCompact ? (
-                  <div className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="mb-1.5 px-3 font-mono text-[10px] font-medium uppercase tracking-widest text-[#8B8275] dark:text-[#7A7267]">
                     {group.title}
                   </div>
                 ) : (
-                  <div className="mx-auto mb-2 h-px w-6 bg-slate-200 dark:bg-slate-800" />
+                  <div className="mx-auto mb-2 h-px w-6 bg-[#DDD5C4] dark:bg-[#2E2A24]" />
                 )}
                 <div className="space-y-0.5">
                   {visibleItems.map((item) => {
@@ -335,24 +335,24 @@ export function Layout() {
                         className={({ isActive }) =>
                           `group relative flex items-center ${
                             isCompact ? 'justify-center px-2' : 'justify-between px-3'
-                          } rounded-xl py-2 text-sm font-medium transition-all ${
+                          } rounded-xl py-2 text-[13.5px] font-medium transition-all duration-150 ${
                             isActive
-                              ? 'bg-indigo-50 text-indigo-700 shadow-[inset_0_0_0_1px_rgba(99,102,241,0.16)] dark:bg-indigo-500/15 dark:text-indigo-300'
-                              : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/80 dark:hover:text-slate-100'
+                              ? 'bg-[#1B4D3E] text-[#FDFCF9] shadow-xs dark:bg-[#2C6E58] dark:text-[#F4EFE6]'
+                              : 'text-[#4F4940] hover:bg-[#E5DEC9]/65 hover:text-[#1A1815] dark:text-[#ACA396] dark:hover:bg-[#24211D] dark:hover:text-[#F4EFE6]'
                           }`
                         }
                       >
                         <span className="flex items-center gap-2.5 overflow-hidden">
-                          <Icon className="h-4 w-4 shrink-0 opacity-85" />
+                          <Icon className="h-4 w-4 shrink-0 opacity-90" />
                           {!isCompact && <span className="truncate">{item.label}</span>}
                         </span>
                         {!isCompact && item.badge > 0 && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-amber-800">
+                          <span className="rounded-full bg-[#C45D3E] px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[#FDFCF9]">
                             {item.badge}
                           </span>
                         )}
                         {isCompact && item.badge > 0 && (
-                          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-slate-900" />
+                          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#C45D3E] ring-2 ring-[#EFEAE0] dark:ring-[#12110F]" />
                         )}
                       </NavLink>
                     );
@@ -363,15 +363,15 @@ export function Layout() {
           })}
         </nav>
 
-        <div className="shrink-0 space-y-1 border-t border-slate-100 p-3 dark:border-slate-800">
+        <div className="shrink-0 space-y-1 border-t border-[#E2DAC8] p-3 dark:border-[#26231F]">
           {!isCompact && (
             <a
               href={`${API_ORIGIN}/swagger-ui/index.html`}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-indigo-600"
+              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-[#6B6358] transition hover:bg-[#E5DEC9]/60 hover:text-[#1B4D3E] dark:text-[#8E8578] dark:hover:bg-[#24211D] dark:hover:text-[#7CC8AA]"
             >
-              <span>OpenAPI / Swagger Docs</span>
+              <span>API Reference</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           )}
@@ -382,7 +382,7 @@ export function Layout() {
               title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
               className={`flex w-full items-center ${
                 isCompact ? 'justify-center px-2' : 'justify-between px-3'
-              } rounded-lg py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200`}
+              } rounded-xl py-2 text-xs font-medium text-[#6B6358] transition hover:bg-[#E5DEC9]/60 hover:text-[#1A1815] dark:text-[#8E8578] dark:hover:bg-[#24211D] dark:hover:text-[#F4EFE6]`}
             >
               {!isCompact && <span>Collapse sidebar</span>}
               {isCompact ? (
@@ -398,10 +398,10 @@ export function Layout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50/80 dark:bg-slate-950">
-      {/* Desktop Sticky Collapsible Sidebar */}
+    <div className="flex min-h-screen bg-[#EFEAE0] dark:bg-[#100F0D]">
+      {/* Desktop Sticky Sidebar in Warm Linen Tray */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200/80 bg-white transition-all duration-200 lg:flex print:hidden dark:border-slate-800 dark:bg-slate-900 ${
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col bg-[#EFEAE0] transition-all duration-200 lg:flex print:hidden dark:bg-[#100F0D] ${
           collapsed ? 'w-[74px]' : 'w-64'
         }`}
       >
@@ -412,183 +412,191 @@ export function Layout() {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden print:hidden">
           <div
-            className="animate-fade-in fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]"
+            className="animate-fade-in fixed inset-0 bg-[#1A1815]/50 backdrop-blur-[2px]"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="animate-slide-in-left relative z-10 flex h-full w-72 flex-col bg-white shadow-2xl dark:bg-slate-900">
+          <aside className="animate-slide-in-left relative z-10 flex h-full w-72 flex-col bg-[#EFEAE0] shadow-2xl dark:bg-[#151311]">
             {renderSidebarContent(false, true)}
           </aside>
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md sm:px-6 print:hidden dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:text-slate-300"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
-
-            {/* Dynamic Breadcrumbs */}
-            <div className="hidden items-center gap-1.5 text-xs md:flex">
-              <span className="font-medium text-slate-400">{breadcrumb.section}</span>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600" />
-              <span className="font-semibold text-slate-800 dark:text-slate-100">
-                {breadcrumb.label}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setCmdOpen(true)}
-              className="flex w-48 items-center justify-between rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-1.5 text-xs text-slate-500 transition hover:border-slate-300 hover:bg-white sm:w-64 dark:border-slate-700/80 dark:bg-slate-800/70 dark:text-slate-400"
-            >
-              <span className="flex items-center gap-2 truncate">
-                <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                <span className="truncate">Quick search…</span>
-              </span>
-              <kbd className="hidden rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400 sm:inline-block dark:border-slate-700 dark:bg-slate-900">
-                Ctrl K
-              </kbd>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Notification Bell */}
-            <div className="relative" ref={notifRef}>
+      {/* Elevated Framed Workspace Sheet */}
+      <div className="flex min-w-0 flex-1 flex-col lg:p-2.5 lg:pl-0">
+        <div className="flex min-h-full flex-1 flex-col overflow-clip bg-[#F7F4EE] lg:rounded-2xl lg:border lg:border-[#E2DAC8] lg:shadow-[0_1px_3px_rgba(26,24,21,0.04)] dark:bg-[#151311] dark:lg:border-[#28241F]">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#E7E0D0]/90 bg-[#F7F4EE]/90 px-4 py-3 backdrop-blur-md sm:px-6 print:hidden dark:border-[#28241F] dark:bg-[#151311]/90">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  setNotifOpen((o) => !o);
-                  setMenuOpen(false);
-                }}
-                title="Notifications"
-                aria-label="Notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Open navigation"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2DAC8] bg-[#FDFCF9] text-[#4F4940] hover:bg-[#EFEAE0] lg:hidden dark:border-[#2E2A24] dark:bg-[#1B1916] dark:text-[#CFC6B8]"
               >
-                <Bell className="h-4 w-4" />
-                {unreadActionCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900">
-                    {unreadActionCount}
-                  </span>
-                )}
+                <Menu className="h-4 w-4" />
               </button>
 
-              {notifOpen && (
-                <div className="animate-scale-in absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-                    <span className="font-display text-sm font-bold text-slate-900 dark:text-slate-50">
-                      Notifications
+              {/* Editorial Breadcrumbs */}
+              <div className="hidden items-center gap-1.5 text-xs md:flex">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[#8B8275]">
+                  {breadcrumb.section}
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-[#C7BFA9] dark:text-[#4D473E]" />
+                <span className="font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
+                  {breadcrumb.label}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCmdOpen(true)}
+                className="flex w-44 items-center justify-between rounded-full border border-[#E2DAC8] bg-[#FDFCF9] px-3.5 py-1.5 text-xs text-[#7A7267] transition hover:border-[#C7BFA9] hover:text-[#1A1815] sm:w-60 dark:border-[#2E2A24] dark:bg-[#1B1916] dark:text-[#9A9184] dark:hover:border-[#423C34]"
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-[#9A9184]" />
+                  <span className="truncate">Search workspace…</span>
+                </span>
+                <kbd className="hidden rounded-md border border-[#E5DEC9] bg-[#F5F2EB] px-1.5 py-0.5 font-mono text-[10px] text-[#7A7267] sm:inline-block dark:border-[#36312A] dark:bg-[#151311]">
+                  ⌘K
+                </kbd>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Persistent Live Workday Capsule */}
+              <WorkdayDock />
+
+              {/* Notification Bell */}
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen((o) => !o);
+                    setMenuOpen(false);
+                  }}
+                  title="Notifications"
+                  aria-label="Notifications"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#E2DAC8] bg-[#FDFCF9] text-[#5E584F] transition hover:border-[#C7BFA9] hover:text-[#1A1815] dark:border-[#2E2A24] dark:bg-[#1B1916] dark:text-[#ACA396] dark:hover:text-[#F4EFE6]"
+                >
+                  <Bell className="h-4 w-4" />
+                  {unreadActionCount > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C45D3E] px-1 font-mono text-[10px] font-bold text-white ring-2 ring-[#F7F4EE] dark:ring-[#151311]">
+                      {unreadActionCount}
                     </span>
-                    <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                      {notifications.length} active
-                    </span>
-                  </div>
-                  <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
-                    {notifications.length === 0 ? (
-                      <div className="px-4 py-8 text-center text-xs text-slate-400">
-                        You’re all caught up! No pending items.
-                      </div>
-                    ) : (
-                      notifications.map((n) => (
-                        <Link
-                          key={n.id}
-                          to={n.to}
-                          onClick={() => setNotifOpen(false)}
-                          className="flex items-start gap-3 px-4 py-3 transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
-                        >
-                          <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.tone}`} />
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                              {n.title}
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="animate-scale-in absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-[#E2DAC8] bg-[#FDFCF9] shadow-xl dark:border-[#2E2A24] dark:bg-[#1B1916]">
+                    <div className="flex items-center justify-between border-b border-[#EFE9DC] px-4 py-3 dark:border-[#28241F]">
+                      <span className="font-editorial text-sm font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
+                        Inbox &amp; Alerts
+                      </span>
+                      <span className="rounded-full bg-[#E7F0EC] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1B4D3E] dark:bg-[#1E3B30] dark:text-[#8CE0B8]">
+                        {notifications.length} active
+                      </span>
+                    </div>
+                    <div className="max-h-72 divide-y divide-[#EFE9DC] overflow-y-auto dark:divide-[#28241F]">
+                      {notifications.length === 0 ? (
+                        <div className="px-4 py-8 text-center text-xs text-[#8B8275]">
+                          All calm — no pending items right now.
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <Link
+                            key={n.id}
+                            to={n.to}
+                            onClick={() => setNotifOpen(false)}
+                            className="flex items-start gap-3 px-4 py-3 transition hover:bg-[#F5F2EB] dark:hover:bg-[#24211D]"
+                          >
+                            <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.tone}`} />
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
+                                {n.title}
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-[#7A7267]">{n.detail}</div>
                             </div>
-                            <div className="mt-0.5 text-[11px] text-slate-500">{n.detail}</div>
-                          </div>
-                        </Link>
-                      ))
-                    )}
+                          </Link>
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
 
-            {/* Light / Dark Toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-
-            {/* User Menu */}
-            <div className="relative" ref={menuRef}>
+              {/* Light / Dark Toggle */}
               <button
                 type="button"
-                onClick={() => {
-                  setMenuOpen((o) => !o);
-                  setNotifOpen(false);
-                }}
-                className="flex items-center gap-2.5 rounded-xl border border-transparent px-2 py-1 transition hover:border-slate-200 hover:bg-slate-50 dark:hover:border-slate-700 dark:hover:bg-slate-800"
+                onClick={toggleTheme}
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2DAC8] bg-[#FDFCF9] text-[#5E584F] transition hover:border-[#C7BFA9] hover:text-[#1A1815] dark:border-[#2E2A24] dark:bg-[#1B1916] dark:text-[#E8B87D] dark:hover:text-[#F4EFE6]"
               >
-                <Avatar name={user?.fullName || 'User'} avatarUrl={user?.avatarUrl} size="sm" />
-                <div className="hidden text-left sm:block">
-                  <div className="text-sm font-semibold leading-tight text-slate-900 dark:text-slate-100">
-                    {user?.fullName}
-                  </div>
-                  <div className="text-[11px] text-slate-500">{user?.roles.join(' · ')}</div>
-                </div>
-                <ChevronDown className="h-4 w-4 text-slate-400" />
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
 
-              {menuOpen && (
-                <div className="animate-scale-in absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                  <div className="border-b border-slate-100 px-4 py-2.5 dark:border-slate-800">
-                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              {/* User Menu */}
+              <div className="relative" ref={menuRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen((o) => !o);
+                    setNotifOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-2.5 transition hover:border-[#E2DAC8] hover:bg-[#FDFCF9] dark:hover:border-[#2E2A24] dark:hover:bg-[#1B1916]"
+                >
+                  <Avatar name={user?.fullName || 'User'} avatarUrl={user?.avatarUrl} size="sm" />
+                  <div className="hidden text-left sm:block">
+                    <div className="text-xs font-semibold leading-tight text-[#1A1815] dark:text-[#F4EFE6]">
                       {user?.fullName}
                     </div>
-                    <div className="truncate text-xs text-slate-500">{user?.email}</div>
+                    <div className="font-mono text-[10px] text-[#7A7267]">{user?.roles[0]}</div>
                   </div>
-                  <Link
-                    to="/settings"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-                  >
-                    <Settings className="h-4 w-4 text-slate-400" />
-                    <span>My Profile &amp; Display Picture</span>
-                  </Link>
-                  <Link
-                    to="/settings#security"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-                  >
-                    <KeyRound className="h-4 w-4 text-slate-400" />
-                    <span>Change Password</span>
-                  </Link>
-                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span>Sign out</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#8B8275]" />
+                </button>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
-          <Outlet />
-        </main>
+                {menuOpen && (
+                  <div className="animate-scale-in absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-[#E2DAC8] bg-[#FDFCF9] py-1.5 shadow-xl dark:border-[#2E2A24] dark:bg-[#1B1916]">
+                    <div className="border-b border-[#EFE9DC] px-4 py-2.5 dark:border-[#28241F]">
+                      <div className="text-sm font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
+                        {user?.fullName}
+                      </div>
+                      <div className="truncate text-xs text-[#7A7267]">{user?.email}</div>
+                    </div>
+                    <Link
+                      to="/settings"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#464038] hover:bg-[#F5F2EB] dark:text-[#CFC6B8] dark:hover:bg-[#24211D]"
+                    >
+                      <Settings className="h-4 w-4 text-[#8B8275]" />
+                      <span>My Profile &amp; Display Picture</span>
+                    </Link>
+                    <Link
+                      to="/settings#security"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#464038] hover:bg-[#F5F2EB] dark:text-[#CFC6B8] dark:hover:bg-[#24211D]"
+                    >
+                      <KeyRound className="h-4 w-4 text-[#8B8275]" />
+                      <span>Change Password</span>
+                    </Link>
+                    <div className="my-1 border-t border-[#EFE9DC] dark:border-[#28241F]" />
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-[#C45D3E] hover:bg-[#C45D3E]/10"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>Sign out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <main className="mx-auto w-full max-w-6xl flex-1 p-5 sm:p-8">
+            <Outlet />
+          </main>
+        </div>
       </div>
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />

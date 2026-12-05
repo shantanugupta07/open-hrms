@@ -57,6 +57,13 @@ function formatElapsed(startIso: string, nowMs: number): string {
   return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
 }
 
+function getTimeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export function DashboardPage() {
   const { user, hasAnyRole } = useAuth();
   const { notify } = useToast();
@@ -125,7 +132,7 @@ export function DashboardPage() {
     mutationFn: () => checkIn(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-attendance'] });
-      notify('Checked in! Have a productive day.');
+      notify('Shift started — have a focused day.');
     },
     onError: (err) => notify(extractErrorMessage(err), 'error'),
   });
@@ -192,9 +199,9 @@ export function DashboardPage() {
   const billingChartData = useMemo(() => {
     if (!analytics) return [];
     return [
-      { label: 'Invoiced', value: Number(analytics.totalInvoiced), color: '#4f46e5' },
-      { label: 'Collected', value: Number(analytics.totalCollected), color: '#10b981' },
-      { label: 'Outstanding', value: Number(analytics.totalOutstanding), color: '#f59e0b' },
+      { label: 'Invoiced', value: Number(analytics.totalInvoiced), color: '#1B4D3E' },
+      { label: 'Collected', value: Number(analytics.totalCollected), color: '#4E9F80' },
+      { label: 'Outstanding', value: Number(analytics.totalOutstanding), color: '#C45D3E' },
     ];
   }, [analytics]);
 
@@ -227,187 +234,233 @@ export function DashboardPage() {
     });
   }, [weeklyTs]);
 
+  const formattedDate = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
   return (
-    <div className="space-y-6">
-      {/* Hero Greeting Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 p-6 text-white shadow-sm">
+    <div className="space-y-7">
+      {/* Editorial Daily Briefing Header (No generic gradient banner) */}
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5DEC9] pb-6 dark:border-[#2A2621]">
         <div className="flex items-center gap-4">
           <Avatar name={user?.fullName || 'User'} avatarUrl={user?.avatarUrl} size="lg" />
           <div>
-            <div className="text-xs font-medium uppercase tracking-wider text-indigo-200">
-              {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+            <div className="font-mono text-[11px] uppercase tracking-widest text-[#8B8275]">
+              {formattedDate}
             </div>
-            <h1 className="text-2xl font-bold tracking-tight">Welcome back, {user?.fullName?.split(' ')[0]}</h1>
-            <div className="mt-1 flex flex-wrap gap-1.5">
+            <h1 className="mt-0.5 font-editorial text-3xl font-semibold tracking-tight text-[#1A1815] sm:text-4xl dark:text-[#F4EFE6]">
+              {getTimeGreeting()}, {user?.fullName?.split(' ')[0]}.
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {user?.roles.map((r) => (
-                <span key={r} className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
+                <span
+                  key={r}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E2DAC8] bg-[#FDFCF9] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#5E584F] dark:border-[#2E2A24] dark:bg-[#1B1916] dark:text-[#ACA396]"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1B4D3E] dark:bg-[#4E9F80]" />
                   {r}
                 </span>
               ))}
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/attendance-leave"
-            className="rounded-lg bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs hover:bg-white/25"
+            className="rounded-full border border-[#D8CFC0] bg-[#FDFCF9] px-4 py-2 text-xs font-semibold text-[#2D2924] transition hover:border-[#1B4D3E] hover:text-[#1B4D3E] dark:border-[#36312A] dark:bg-[#1B1916] dark:text-[#E6DFD3] dark:hover:border-[#4E9F80]"
           >
-            Apply Leave
+            Request Leave
           </Link>
           <Link
             to="/timesheets"
-            className="rounded-lg bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs hover:bg-white/25"
+            className="rounded-full bg-[#1B4D3E] px-4 py-2 text-xs font-semibold text-[#FDFCF9] shadow-xs transition hover:bg-[#13382D] dark:bg-[#2C6E58] dark:hover:bg-[#235947]"
           >
             Log Time
           </Link>
-          <Link
-            to="/settings"
-            className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-indigo-700 shadow-xs hover:bg-indigo-50"
-          >
-            My Profile
-          </Link>
         </div>
-      </div>
+      </header>
 
-      {/* Personal Productivity Row (Every User) */}
-      <div className="grid gap-5 lg:grid-cols-3">
-        {/* Live Attendance Timer */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <Clock className="h-4 w-4 text-indigo-600" />
-              Today&apos;s Attendance
+      {/* Asymmetric Bento Top Row */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Signature Focal Card: Live Shift Studio (Deep Forest Pine) */}
+        <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-[#15362C] p-6 text-[#F5F2EB] shadow-sm lg:col-span-5 dark:border dark:border-[#2B4F42] dark:bg-[#163128]">
+          <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#E8B87D]/15 blur-2xl" />
+
+          <div className="relative z-10 flex items-center justify-between">
+            <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[#A7C4B8]">
+              <Clock className="h-3.5 w-3.5 text-[#E8B87D]" />
+              Shift Studio
             </span>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                isCheckedInActive
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : todayRecord?.checkOutAt
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              {isCheckedInActive ? 'Live' : todayRecord?.checkOutAt ? todayRecord.status : 'Not Checked In'}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5F2EB]/15 bg-[#F5F2EB]/10 px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#FDFCF9]">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isCheckedInActive
+                    ? 'bg-[#8CE0B8] animate-live-dot'
+                    : todayRecord?.checkOutAt
+                      ? 'bg-[#E8B87D]'
+                      : 'bg-[#8FB0A2]'
+                }`}
+              />
+              {isCheckedInActive ? 'On Shift' : todayRecord?.checkOutAt ? todayRecord.status : 'Standby'}
             </span>
           </div>
 
-          <div className="my-4">
-            <div className="font-mono text-2xl font-bold text-slate-900">
+          <div className="relative z-10 my-6">
+            <div className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#FDFCF9] sm:text-4xl">
               {isCheckedInActive && todayRecord?.checkInAt
                 ? formatElapsed(todayRecord.checkInAt, nowMs)
                 : todayRecord?.workMinutes != null
                   ? `${Math.floor(todayRecord.workMinutes / 60)}h ${todayRecord.workMinutes % 60}m`
                   : '00h 00m 00s'}
             </div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-2 font-mono text-xs text-[#A7C4B8]">
               {todayRecord?.checkInAt
-                ? `In: ${new Date(todayRecord.checkInAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${
+                ? `In ${new Date(todayRecord.checkInAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${
                     todayRecord.checkOutAt
-                      ? ` · Out: ${new Date(todayRecord.checkOutAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                      : ''
+                      ? ` · Out ${new Date(todayRecord.checkOutAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                      : ' · Timer running live'
                   }`
-                : 'Click below to start your workday'}
+                : 'Ready when you are — start your workday below.'}
             </div>
           </div>
 
-          {!todayRecord ? (
-            <button
-              type="button"
-              disabled={checkInMutation.isPending}
-              onClick={() => checkInMutation.mutate()}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-            >
-              <Play className="h-4 w-4" />
-              {checkInMutation.isPending ? 'Checking in…' : 'Check In Now'}
-            </button>
-          ) : isCheckedInActive ? (
-            <button
-              type="button"
-              disabled={checkOutMutation.isPending}
-              onClick={() => checkOutMutation.mutate()}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
-            >
-              <Square className="h-4 w-4" />
-              {checkOutMutation.isPending ? 'Checking out…' : 'Check Out'}
-            </button>
-          ) : (
-            <Link
-              to="/attendance-leave"
-              className="inline-flex w-full items-center justify-center gap-1 rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              View Attendance History <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          )}
-        </div>
-
-        {/* My Leave Balances */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <Calendar className="h-4 w-4 text-emerald-600" />
-              Leave Balances
-            </span>
-            <Link to="/attendance-leave" className="text-xs font-medium text-indigo-600 hover:underline">
-              Apply →
-            </Link>
-          </div>
-          <div className="mt-4 space-y-3">
-            {paidBalances.length === 0 ? (
-              <p className="text-xs text-slate-400">No leave balances configured.</p>
+          <div className="relative z-10">
+            {!todayRecord ? (
+              <button
+                type="button"
+                disabled={checkInMutation.isPending}
+                onClick={() => checkInMutation.mutate()}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#F5F2EB] px-4 py-2.5 text-sm font-semibold text-[#15362C] transition hover:bg-[#E8B87D] disabled:opacity-60"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" />
+                {checkInMutation.isPending ? 'Starting shift…' : 'Clock In Now'}
+              </button>
+            ) : isCheckedInActive ? (
+              <button
+                type="button"
+                disabled={checkOutMutation.isPending}
+                onClick={() => checkOutMutation.mutate()}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#C45D3E] px-4 py-2.5 text-sm font-semibold text-[#FDFCF9] transition hover:bg-[#A84A2E] disabled:opacity-60"
+              >
+                <Square className="h-3.5 w-3.5 fill-current" />
+                {checkOutMutation.isPending ? 'Ending shift…' : 'Clock Out'}
+              </button>
             ) : (
-              paidBalances.map((b) => {
-                const pct = b.allocatedDays > 0 ? Math.round((b.availableDays / b.allocatedDays) * 100) : 0;
-                return (
-                  <div key={b.id}>
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-slate-700">{b.leaveTypeName}</span>
-                      <span className="font-semibold text-slate-900">
-                        {b.availableDays} / {b.allocatedDays}d
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                );
-              })
+              <Link
+                to="/attendance-leave"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#F5F2EB]/20 bg-[#F5F2EB]/10 py-2.5 text-xs font-semibold text-[#FDFCF9] transition hover:bg-[#F5F2EB]/20"
+              >
+                View Attendance Ledger <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
             )}
           </div>
         </div>
 
-        {/* Weekly Timesheet Progress */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <TrendingUp className="h-4 w-4 text-violet-600" />
-              This Week&apos;s Hours
-            </span>
-            <Link to="/timesheets" className="text-xs font-medium text-indigo-600 hover:underline">
-              Open Grid →
-            </Link>
+        {/* Right 7-Column Pair: Weekly Hours + Leave Ledger */}
+        <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
+          {/* Weekly Hours Pulse */}
+          <div className="flex flex-col justify-between rounded-3xl border border-[#E5DEC9] bg-[#FDFCF9] p-6 dark:border-[#2E2A24] dark:bg-[#1B1916]">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[#7A7267]">
+                <TrendingUp className="h-3.5 w-3.5 text-[#1B4D3E] dark:text-[#7CC8AA]" />
+                Weekly Pulse
+              </span>
+              <Link
+                to="/timesheets"
+                className="text-xs font-semibold text-[#1B4D3E] hover:underline dark:text-[#7CC8AA]"
+              >
+                Grid →
+              </Link>
+            </div>
+
+            <div className="my-5">
+              <div className="flex items-baseline justify-between">
+                <span className="font-editorial text-4xl font-semibold tabular-nums text-[#1A1815] dark:text-[#F4EFE6]">
+                  {weeklyTs?.totalHours ?? 0}
+                  <span className="ml-0.5 font-mono text-base font-normal text-[#8B8275]">h</span>
+                </span>
+                <span className="font-mono text-xs text-[#7A7267]">/ 40h ({weeklyHoursPct}%)</span>
+              </div>
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#EFEAE0] dark:bg-[#2A2621]">
+                <div
+                  className="h-full rounded-full bg-[#1B4D3E] transition-all duration-500 dark:bg-[#4E9F80]"
+                  style={{ width: `${weeklyHoursPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 border-t border-[#EFE9DC] pt-4 text-xs dark:border-[#28241F]">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#8B8275]">
+                  Billable
+                </span>
+                <div className="mt-0.5 font-mono text-sm font-semibold text-[#1B4D3E] dark:text-[#7CC8AA]">
+                  {weeklyTs?.billableHours ?? 0}h
+                </div>
+              </div>
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#8B8275]">
+                  Internal
+                </span>
+                <div className="mt-0.5 font-mono text-sm font-semibold text-[#464038] dark:text-[#CFC6B8]">
+                  {weeklyTs?.nonBillableHours ?? 0}h
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="my-3">
-            <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-slate-900">{weeklyTs?.totalHours ?? 0}h</span>
-              <span className="text-xs text-slate-500">Target: 40h ({weeklyHoursPct}%)</span>
+          {/* Leave Ledger */}
+          <div className="flex flex-col justify-between rounded-3xl border border-[#E5DEC9] bg-[#FDFCF9] p-6 dark:border-[#2E2A24] dark:bg-[#1B1916]">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[#7A7267]">
+                <Calendar className="h-3.5 w-3.5 text-[#C45D3E]" />
+                Leave Ledger
+              </span>
+              <Link
+                to="/attendance-leave"
+                className="text-xs font-semibold text-[#1B4D3E] hover:underline dark:text-[#7CC8AA]"
+              >
+                Apply →
+              </Link>
             </div>
-            <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500"
-                style={{ width: `${weeklyHoursPct}%` }}
-              />
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 text-xs">
-            <div>
-              <span className="text-slate-400">Billable</span>
-              <div className="font-semibold text-emerald-700">{weeklyTs?.billableHours ?? 0}h</div>
-            </div>
-            <div>
-              <span className="text-slate-400">Non-Billable</span>
-              <div className="font-semibold text-slate-700">{weeklyTs?.nonBillableHours ?? 0}h</div>
+            <div className="mt-4 space-y-3.5">
+              {paidBalances.length === 0 ? (
+                <p className="text-xs text-[#8B8275]">No leave balances configured.</p>
+              ) : (
+                paidBalances.map((b, idx) => {
+                  const pct =
+                    b.allocatedDays > 0 ? Math.round((b.availableDays / b.allocatedDays) * 100) : 0;
+                  const barColors = [
+                    'bg-[#1B4D3E] dark:bg-[#4E9F80]',
+                    'bg-[#C45D3E]',
+                    'bg-[#C99738]',
+                  ];
+                  return (
+                    <div key={b.id}>
+                      <div className="flex items-baseline justify-between text-xs">
+                        <span className="font-medium text-[#2D2924] dark:text-[#E6DFD3]">
+                          {b.leaveTypeName}
+                        </span>
+                        <span className="font-mono text-[11px] font-semibold tabular-nums text-[#1A1815] dark:text-[#F4EFE6]">
+                          {b.availableDays}
+                          <span className="text-[#8B8275]">/{b.allocatedDays}d</span>
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#EFEAE0] dark:bg-[#2A2621]">
+                        <div
+                          className={`h-full rounded-full ${barColors[idx % barColors.length]}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
@@ -415,36 +468,46 @@ export function DashboardPage() {
 
       {/* Manager / HR / Admin Action Center */}
       {isManager && (pendingLeaves.length > 0 || pendingTs.length > 0) && (
-        <section className="rounded-2xl border border-amber-200 bg-white p-5 shadow-xs">
-          <div className="mb-4 flex items-center justify-between">
+        <section className="rounded-3xl border border-[#C45D3E]/30 bg-[#FDFCF9] p-6 dark:border-[#C45D3E]/35 dark:bg-[#1B1916]">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-slate-900">Action Required — Team Approvals</h2>
-              <p className="text-xs text-slate-500">Approve or reject pending requests directly from your dashboard</p>
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#C45D3E]" />
+                <h2 className="font-editorial text-xl font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
+                  Awaiting Your Review
+                </h2>
+              </div>
+              <p className="mt-0.5 text-xs text-[#7A7267]">
+                Approve or decline pending team requests directly from your briefing.
+              </p>
             </div>
-            <div className="flex gap-3 text-xs font-medium">
-              <Link to="/approvals" className="text-indigo-600 hover:underline">
+            <div className="flex gap-4 text-xs font-semibold">
+              <Link to="/approvals" className="text-[#1B4D3E] hover:underline dark:text-[#7CC8AA]">
                 All Leaves →
               </Link>
-              <Link to="/timesheet-approvals" className="text-indigo-600 hover:underline">
+              <Link
+                to="/timesheet-approvals"
+                className="text-[#1B4D3E] hover:underline dark:text-[#7CC8AA]"
+              >
                 All Timesheets →
               </Link>
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3.5 md:grid-cols-2">
             {pendingLeaves.map((lr) => (
               <div
                 key={lr.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5DEC9] bg-[#F7F4EE] p-4 dark:border-[#2E2A24] dark:bg-[#151311]"
               >
-                <div>
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#C45D3E]/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#A84A2E] dark:text-[#F29B8E]">
                     Leave
                   </span>
-                  <div className="mt-1 text-sm font-semibold text-slate-900">
+                  <div className="mt-1.5 truncate text-sm font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
                     {lr.employeeName} · {lr.leaveTypeName} ({lr.totalDays}d)
                   </div>
-                  <div className="text-xs text-slate-500">
+                  <div className="truncate font-mono text-[11px] text-[#7A7267]">
                     {lr.startDate} → {lr.endDate} {lr.reason ? `· ${lr.reason}` : ''}
                   </div>
                 </div>
@@ -452,18 +515,18 @@ export function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => approveLeaveMut.mutate(lr.id)}
-                    className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-700"
+                    className="rounded-full bg-[#1B4D3E] p-2 text-white transition hover:bg-[#13382D] dark:bg-[#2C6E58]"
                     title="Approve"
                   >
-                    <Check className="h-4 w-4" />
+                    <Check className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => rejectLeaveMut.mutate(lr.id)}
-                    className="rounded-lg bg-red-600 p-2 text-white hover:bg-red-700"
+                    className="rounded-full border border-[#C45D3E]/40 bg-transparent p-2 text-[#C45D3E] transition hover:bg-[#C45D3E] hover:text-white"
                     title="Reject"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
@@ -472,16 +535,16 @@ export function DashboardPage() {
             {pendingTs.map((ts) => (
               <div
                 key={ts.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5DEC9] bg-[#F7F4EE] p-4 dark:border-[#2E2A24] dark:bg-[#151311]"
               >
-                <div>
-                  <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-800">
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#1B4D3E]/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#1B4D3E] dark:bg-[#4E9F80]/20 dark:text-[#8CE0B8]">
                     Timesheet
                   </span>
-                  <div className="mt-1 text-sm font-semibold text-slate-900">
+                  <div className="mt-1.5 truncate text-sm font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
                     {ts.employeeName} · {ts.hours}h on {ts.projectName}
                   </div>
-                  <div className="text-xs text-slate-500">
+                  <div className="truncate font-mono text-[11px] text-[#7A7267]">
                     {ts.workDate} · {ts.taskSummary}
                   </div>
                 </div>
@@ -489,18 +552,18 @@ export function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => approveTsMut.mutate(ts.id)}
-                    className="rounded-lg bg-emerald-600 p-2 text-white hover:bg-emerald-700"
+                    className="rounded-full bg-[#1B4D3E] p-2 text-white transition hover:bg-[#13382D] dark:bg-[#2C6E58]"
                     title="Approve"
                   >
-                    <Check className="h-4 w-4" />
+                    <Check className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => rejectTsMut.mutate(ts.id)}
-                    className="rounded-lg bg-red-600 p-2 text-white hover:bg-red-700"
+                    className="rounded-full border border-[#C45D3E]/40 bg-transparent p-2 text-[#C45D3E] transition hover:bg-[#C45D3E] hover:text-white"
                     title="Reject"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
@@ -509,56 +572,68 @@ export function DashboardPage() {
         </section>
       )}
 
-      {/* Employee Personal Insights Row: Daily Hours Chart + My Projects & Latest Payslip */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="mb-4 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <Clock className="h-4 w-4 text-indigo-600" />
-              My Daily Hours This Week
-            </span>
-            <Link to="/timesheets" className="text-xs font-medium text-indigo-600 hover:underline">
+      {/* Personal Insights Row */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section className="rounded-3xl border border-[#E5DEC9] bg-[#FDFCF9] p-6 lg:col-span-7 dark:border-[#2E2A24] dark:bg-[#1B1916]">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[#8B8275]">
+                Time Distribution
+              </span>
+              <h2 className="font-editorial text-lg font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
+                Daily Hours This Week
+              </h2>
+            </div>
+            <Link
+              to="/timesheets"
+              className="text-xs font-semibold text-[#1B4D3E] hover:underline dark:text-[#7CC8AA]"
+            >
               Timesheet Grid →
             </Link>
           </div>
-          <div className="h-52">
+          <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dailyHoursChart} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748b' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#EFE9DC" vertical={false} />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#7A7267' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#7A7267' }} axisLine={false} tickLine={false} />
                 <Tooltip />
-                <Bar dataKey="billable" name="Billable (h)" stackId="a" fill="#10b981" />
-                <Bar dataKey="nonBillable" name="Non-Billable (h)" stackId="a" fill="#94a3b8" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="billable" name="Billable (h)" stackId="a" fill="#1B4D3E" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="nonBillable" name="Internal (h)" stackId="a" fill="#D4C9B4" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </section>
 
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="space-y-5 lg:col-span-5">
+          <section className="rounded-3xl border border-[#E5DEC9] bg-[#FDFCF9] p-6 dark:border-[#2E2A24] dark:bg-[#1B1916]">
             <div className="mb-3 flex items-center justify-between">
-              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Briefcase className="h-4 w-4 text-indigo-600" />
-                My Active Projects ({myProjects.length})
+              <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[#7A7267]">
+                <Briefcase className="h-3.5 w-3.5 text-[#1B4D3E] dark:text-[#7CC8AA]" />
+                Active Projects ({myProjects.length})
               </span>
-              <Link to="/my-projects" className="text-xs font-medium text-indigo-600 hover:underline">
+              <Link
+                to="/my-projects"
+                className="text-xs font-semibold text-[#1B4D3E] hover:underline dark:text-[#7CC8AA]"
+              >
                 View All →
               </Link>
             </div>
             {myProjects.length === 0 ? (
-              <p className="text-xs text-slate-400">No active project assignments yet.</p>
+              <p className="text-xs text-[#8B8275]">No active project assignments yet.</p>
             ) : (
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-[#EFE9DC] text-sm dark:divide-[#28241F]">
                 {myProjects.slice(0, 3).map((p) => (
-                  <li key={p.allocationId} className="flex items-center justify-between py-2">
-                    <div>
-                      <div className="font-medium text-slate-900">{p.projectName}</div>
-                      <div className="text-xs text-slate-500">
+                  <li key={p.allocationId} className="flex items-center justify-between py-2.5">
+                    <div className="min-w-0 pr-3">
+                      <div className="truncate font-medium text-[#1A1815] dark:text-[#F4EFE6]">
+                        {p.projectName}
+                      </div>
+                      <div className="truncate text-xs text-[#7A7267]">
                         {p.clientName} · {p.roleOnProject || 'Team Member'}
                       </div>
                     </div>
-                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                    <span className="shrink-0 rounded-full border border-[#E2DAC8] bg-[#F5F2EB] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#1B4D3E] dark:border-[#2E2A24] dark:bg-[#151311] dark:text-[#7CC8AA]">
                       {p.allocationPercent}%
                     </span>
                   </li>
@@ -567,65 +642,75 @@ export function DashboardPage() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Wallet className="h-4 w-4 text-emerald-600" />
+          <section className="rounded-3xl border border-[#E5DEC9] bg-[#FDFCF9] p-6 dark:border-[#2E2A24] dark:bg-[#1B1916]">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[#7A7267]">
+                <Wallet className="h-3.5 w-3.5 text-[#C99738]" />
                 Latest Payslip
               </span>
-              <Link to="/payroll" className="text-xs font-medium text-indigo-600 hover:underline">
+              <Link
+                to="/payroll"
+                className="text-xs font-semibold text-[#1B4D3E] hover:underline dark:text-[#7CC8AA]"
+              >
                 All Payslips →
               </Link>
             </div>
             {latestPayslip ? (
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-xl font-bold text-slate-900">
+                  <div className="font-editorial text-2xl font-semibold tabular-nums text-[#1A1815] dark:text-[#F4EFE6]">
                     {latestPayslip.currency} {latestPayslip.netPay}
                   </div>
-                  <div className="text-xs text-slate-500">
-                    Period {latestPayslip.payYear}-{String(latestPayslip.payMonth).padStart(2, '0')} · Gross{' '}
+                  <div className="mt-0.5 font-mono text-[11px] text-[#7A7267]">
+                    {latestPayslip.payYear}-{String(latestPayslip.payMonth).padStart(2, '0')} · Gross{' '}
                     {latestPayslip.currency} {latestPayslip.grossPay}
                   </div>
                 </div>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    latestPayslip.status === 'PAID'
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-amber-50 text-amber-700'
-                  }`}
-                >
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2DAC8] bg-[#F5F2EB] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#1B4D3E] dark:border-[#2E2A24] dark:bg-[#151311] dark:text-[#7CC8AA]">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      latestPayslip.status === 'PAID' ? 'bg-[#1B4D3E]' : 'bg-[#C99738]'
+                    }`}
+                  />
                   {latestPayslip.status}
                 </span>
               </div>
             ) : (
-              <p className="text-xs text-slate-400">No payslips generated yet.</p>
+              <p className="text-xs text-[#8B8275]">No payslips generated yet.</p>
             )}
           </section>
         </div>
       </div>
 
-      {/* Role-Specific Visual Analytics Row */}
+      {/* Role-Specific Analytics Row */}
       <div className="grid gap-6 lg:grid-cols-2">
         {isHrOrAdmin && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <section className="rounded-3xl border border-[#E5DEC9] bg-[#FDFCF9] p-6 dark:border-[#2E2A24] dark:bg-[#1B1916]">
             <div className="mb-4 flex items-center justify-between">
-              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Users className="h-4 w-4 text-indigo-600" />
-                Headcount by Department ({employees.length} total)
-              </span>
-              <Link to="/employees" className="text-xs font-medium text-indigo-600 hover:underline">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-[#8B8275]">
+                  Organization
+                </span>
+                <h2 className="flex items-center gap-2 font-editorial text-lg font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
+                  <Users className="h-4 w-4 text-[#1B4D3E] dark:text-[#7CC8AA]" />
+                  Headcount ({employees.length})
+                </h2>
+              </div>
+              <Link
+                to="/employees"
+                className="text-xs font-semibold text-[#1B4D3E] hover:underline dark:text-[#7CC8AA]"
+              >
                 Directory →
               </Link>
             </div>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={headcountByDept} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#EFE9DC" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#7A7267' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#7A7267' }} axisLine={false} tickLine={false} />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="count" fill="#1B4D3E" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -633,7 +718,7 @@ export function DashboardPage() {
         )}
 
         {isFinanceOrAdmin && analytics && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <section className="rounded-3xl border border-[#E5DEC9] bg-[#FDFCF9] p-6 dark:border-[#2E2A24] dark:bg-[#1B1916]">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <ProgressRing
@@ -641,29 +726,32 @@ export function DashboardPage() {
                   max={100}
                   size={52}
                   strokeWidth={5}
-                  colorClass="stroke-emerald-600 dark:stroke-emerald-400"
+                  colorClass="stroke-[#1B4D3E] dark:stroke-[#4E9F80]"
                   label={`${Math.round(Number(analytics.orgUtilizationPercent))}%`}
                 />
                 <div>
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-                    <DollarSign className="h-4 w-4 text-emerald-600" />
-                    Billing &amp; Utilization (YTD)
+                  <span className="flex items-center gap-1.5 font-editorial text-lg font-semibold text-[#1A1815] dark:text-[#F4EFE6]">
+                    <DollarSign className="h-4 w-4 text-[#1B4D3E] dark:text-[#7CC8AA]" />
+                    Billing &amp; Utilization
                   </span>
-                  <span className="text-xs tabular-nums text-slate-500">
+                  <span className="font-mono text-[11px] tabular-nums text-[#7A7267]">
                     {analytics.orgBillableHours}h billable · {analytics.orgNonBillableHours}h internal
                   </span>
                 </div>
               </div>
-              <Link to="/analytics" className="text-xs font-medium text-indigo-600 hover:underline">
+              <Link
+                to="/analytics"
+                className="text-xs font-semibold text-[#1B4D3E] hover:underline dark:text-[#7CC8AA]"
+              >
                 Full Analytics →
               </Link>
             </div>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={billingChartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748b' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#EFE9DC" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#7A7267' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#7A7267' }} axisLine={false} tickLine={false} />
                   <Tooltip formatter={(val) => [`$${val}`, 'Amount']} />
                   <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                     {billingChartData.map((entry) => (
@@ -676,22 +764,22 @@ export function DashboardPage() {
           </section>
         )}
 
-        {/* Upcoming Holidays (always helpful, especially for pure EMPLOYEE / MANAGER roles) */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        {/* Upcoming Holidays */}
+        <section className="rounded-3xl border border-[#E5DEC9] bg-[#FDFCF9] p-6 dark:border-[#2E2A24] dark:bg-[#1B1916]">
           <div className="mb-3 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <Calendar className="h-4 w-4 text-rose-500" />
-              Upcoming Company Holidays
+            <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[#7A7267]">
+              <Calendar className="h-3.5 w-3.5 text-[#C45D3E]" />
+              Upcoming Holidays
             </span>
           </div>
           {upcomingHolidays.length === 0 ? (
-            <p className="text-sm text-slate-400">No upcoming holidays remaining this year.</p>
+            <p className="text-sm text-[#8B8275]">No upcoming holidays remaining this year.</p>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-[#EFE9DC] dark:divide-[#28241F]">
               {upcomingHolidays.map((h) => (
                 <li key={h.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <span className="font-medium text-slate-800">{h.name}</span>
-                  <span className="rounded-md bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-600">
+                  <span className="font-medium text-[#2D2924] dark:text-[#E6DFD3]">{h.name}</span>
+                  <span className="rounded-full border border-[#E5DEC9] bg-[#F5F2EB] px-2.5 py-0.5 font-mono text-xs text-[#5E584F] dark:border-[#2E2A24] dark:bg-[#151311] dark:text-[#ACA396]">
                     {h.holidayDate}
                   </span>
                 </li>
