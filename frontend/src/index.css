@@ -1,1 +1,401 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Warm Atelier Brand Palette */
+  --color-atelier-canvas: #F5F2EB;
+  --color-atelier-paper: #FDFCF9;
+  --color-atelier-linen: #EFEAE0;
+  --color-atelier-border: #E5DEC9;
+  --color-atelier-ink: #1A1815;
+  --color-atelier-muted: #665F55;
+  --color-atelier-pine: #1B4D3E;
+  --color-atelier-pine-dark: #13382D;
+  --color-atelier-terracotta: #C45D3E;
+  --color-atelier-ochre: #C99738;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #F5F2EB;
+    color: #1A1815;
+    font-feature-settings: "ss01", "cv01";
+  }
+
+  h1, h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  h3 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.015em;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background-color: rgba(27, 77, 62, 0.16);
+    color: #13382D;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-editorial {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+}
+
+/* Smooth micro-animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.97) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes subtlePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-live-dot {
+  animation: subtlePulse 2s ease-in-out infinite;
+}
+
+/* Warm subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 110, 95, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(95, 86, 73, 0.48);
+}
+
+/*
+ * Global Warm Atelier Surface & Accent System
+ * Harmonizes all 18 pages (including legacy slate/indigo utilities) into
+ * Warm Parchment + Ivory Paper + Forest Pine + Terracotta (Light)
+ * and Candlelit Espresso + Warm Charcoal + Sage Pine (Dark).
+ */
+@media screen {
+  /* === LIGHT MODE WARM REMAP === */
+  html:not(.dark) .bg-white {
+    background-color: #FDFCF9;
+  }
+  html:not(.dark) .bg-slate-50,
+  html:not(.dark) .bg-slate-50\/80,
+  html:not(.dark) .bg-slate-50\/70 {
+    background-color: #F4EFE6;
+  }
+  html:not(.dark) .bg-slate-100 {
+    background-color: #EAE3D5;
+  }
+  html:not(.dark) .border-slate-100 {
+    border-color: #EFE9DC;
+  }
+  html:not(.dark) .border-slate-200,
+  html:not(.dark) .border-slate-200\/80 {
+    border-color: #E5DEC9;
+  }
+  html:not(.dark) .border-slate-300 {
+    border-color: #D6CCB8;
+  }
+  html:not(.dark) .divide-slate-100 > :not(:last-child),
+  html:not(.dark) .divide-slate-200 > :not(:last-child) {
+    border-color: #EFE9DC;
+  }
+  html:not(.dark) .text-slate-900 {
+    color: #1A1815;
+  }
+  html:not(.dark) .text-slate-800 {
+    color: #2D2924;
+  }
+  html:not(.dark) .text-slate-700 {
+    color: #464038;
+  }
+  html:not(.dark) .text-slate-600 {
+    color: #665F55;
+  }
+  html:not(.dark) .text-slate-500 {
+    color: #7A7267;
+  }
+  html:not(.dark) .text-slate-400 {
+    color: #9A9184;
+  }
+
+  /* Remap legacy indigo primary accents to Atelier Forest Pine */
+  html:not(.dark) .bg-indigo-600 {
+    background-color: #1B4D3E;
+  }
+  html:not(.dark) .hover\:bg-indigo-700:hover {
+    background-color: #13382D;
+  }
+  html:not(.dark) .bg-indigo-50 {
+    background-color: #E7F0EC;
+  }
+  html:not(.dark) .bg-indigo-100 {
+    background-color: #D4E6DF;
+  }
+  html:not(.dark) .text-indigo-600,
+  html:not(.dark) .text-indigo-700,
+  html:not(.dark) .text-indigo-800 {
+    color: #1B4D3E;
+  }
+  html:not(.dark) .border-indigo-200,
+  html:not(.dark) .border-indigo-300,
+  html:not(.dark) .border-indigo-500 {
+    border-color: #9BC0B2;
+  }
+  html:not(.dark) .focus\:border-indigo-500:focus {
+    border-color: #1B4D3E;
+  }
+  html:not(.dark) .focus\:ring-indigo-500\/20:focus {
+    --tw-ring-color: rgba(27, 77, 62, 0.18);
+  }
+
+  /* Soften emerald & amber into botanical & ochre tones */
+  html:not(.dark) .bg-emerald-600 {
+    background-color: #1B4D3E;
+  }
+  html:not(.dark) .hover\:bg-emerald-700:hover {
+    background-color: #13382D;
+  }
+  html:not(.dark) .bg-amber-600 {
+    background-color: #C45D3E;
+  }
+  html:not(.dark) .hover\:bg-amber-700:hover {
+    background-color: #A84A2E;
+  }
+
+  /* === DARK MODE: CANDLELIT ESPRESSO === */
+  html.dark body {
+    background-color: #12110F;
+    color: #F4EFE6;
+  }
+  html.dark ::selection {
+    background-color: rgba(78, 159, 128, 0.28);
+    color: #F4EFE6;
+  }
+
+  /* Primary card, modal, sidebar, and page surfaces */
+  html.dark .bg-white {
+    background-color: #1B1916;
+  }
+  html.dark .bg-white\/90 {
+    background-color: rgba(27, 25, 22, 0.92);
+  }
+  html.dark .bg-white\/95 {
+    background-color: rgba(27, 25, 22, 0.96);
+  }
+  html.dark .bg-slate-50,
+  html.dark .bg-slate-50\/80,
+  html.dark .bg-slate-50\/70 {
+    background-color: #151311;
+  }
+  html.dark .bg-slate-100 {
+    background-color: #25221E;
+  }
+
+  /* Subtle hover states */
+  html.dark .hover\:bg-slate-50:hover {
+    background-color: rgba(42, 38, 33, 0.72);
+  }
+  html.dark .hover\:bg-slate-100:hover {
+    background-color: #2A2621;
+  }
+  html.dark .hover\:bg-white:hover {
+    background-color: #25221E;
+  }
+
+  /* Borders and dividers */
+  html.dark .border-slate-100 {
+    border-color: #26231F;
+  }
+  html.dark .border-slate-200,
+  html.dark .border-slate-200\/80 {
+    border-color: #2E2A24;
+  }
+  html.dark .border-slate-300 {
+    border-color: #3D3730;
+  }
+  html.dark .divide-slate-100 > :not(:last-child),
+  html.dark .divide-slate-200 > :not(:last-child) {
+    border-color: #28241F;
+  }
+  html.dark .ring-white {
+    --tw-ring-color: #1B1916;
+  }
+
+  /* Typography */
+  html.dark .text-slate-900 {
+    color: #F4EFE6;
+  }
+  html.dark .text-slate-800 {
+    color: #E6DFD3;
+  }
+  html.dark .text-slate-700 {
+    color: #CFC6B8;
+  }
+  html.dark .text-slate-600 {
+    color: #A89F91;
+  }
+  html.dark .text-slate-500 {
+    color: #9A9184;
+  }
+  html.dark .text-slate-400 {
+    color: #7D7569;
+  }
+  html.dark .hover\:text-slate-900:hover {
+    color: #F4EFE6;
+  }
+
+  /* Dark mode accents (Sage Pine & Warm Terracotta) */
+  html.dark .bg-indigo-600 {
+    background-color: #2C6E58;
+  }
+  html.dark .hover\:bg-indigo-700:hover {
+    background-color: #235947;
+  }
+  html.dark .bg-indigo-50,
+  html.dark .bg-indigo-100 {
+    background-color: rgba(78, 159, 128, 0.16);
+  }
+  html.dark .text-indigo-700,
+  html.dark .text-indigo-600,
+  html.dark .text-indigo-800 {
+    color: #7CC8AA;
+  }
+  html.dark .border-indigo-200,
+  html.dark .border-indigo-300 {
+    border-color: rgba(78, 159, 128, 0.35);
+  }
+
+  html.dark .bg-emerald-50 {
+    background-color: rgba(78, 159, 128, 0.14);
+  }
+  html.dark .text-emerald-700,
+  html.dark .text-emerald-800 {
+    color: #7CC8AA;
+  }
+  html.dark .border-emerald-200 {
+    border-color: rgba(78, 159, 128, 0.35);
+  }
+
+  html.dark .bg-amber-50,
+  html.dark .bg-amber-100 {
+    background-color: rgba(217, 155, 67, 0.16);
+  }
+  html.dark .text-amber-700,
+  html.dark .text-amber-800 {
+    color: #F0C478;
+  }
+  html.dark .border-amber-200,
+  html.dark .border-amber-300 {
+    border-color: rgba(217, 155, 67, 0.35);
+  }
+
+  html.dark .bg-red-50 {
+    background-color: rgba(214, 93, 74, 0.16);
+  }
+  html.dark .text-red-700,
+  html.dark .text-red-600 {
+    color: #F29B8E;
+  }
+  html.dark .border-red-200 {
+    border-color: rgba(214, 93, 74, 0.35);
+  }
+
+  html.dark .bg-sky-50 {
+    background-color: rgba(114, 168, 194, 0.15);
+  }
+  html.dark .text-sky-700 {
+    color: #93C9E2;
+  }
+
+  html.dark .bg-violet-50 {
+    background-color: rgba(176, 138, 196, 0.15);
+  }
+  html.dark .text-violet-700 {
+    color: #D2B4E4;
+  }
+
+  /* Form controls */
+  html.dark input:not([type="checkbox"]):not([type="radio"]),
+  html.dark select,
+  html.dark textarea {
+    background-color: #141210;
+    color: #F4EFE6;
+    border-color: #36312A;
+  }
+  html.dark input:disabled,
+  html.dark select:disabled,
+  html.dark textarea:disabled {
+    background-color: #211E1A;
+    color: #8C8376;
+  }
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #70685D;
+  }
+
+  /* Recharts tooltip & grid polish */
+  html.dark .recharts-default-tooltip {
+    background-color: #1B1916 !important;
+    border-color: #36312A !important;
+    color: #F4EFE6 !important;
+    border-radius: 12px !important;
+  }
+  html.dark .recharts-cartesian-grid line {
+    stroke: #2A2621;
+  }
+  html.dark .recharts-text {
+    fill: #9A9184;
+  }
+}

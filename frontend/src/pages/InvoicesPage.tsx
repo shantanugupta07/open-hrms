@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -10,6 +11,7 @@ import {
   generateInvoice,
   markInvoiceSent,
 } from '../lib/api';
+import { exportToCsv } from '../lib/exportCsv';
 import type { BatchItemResult, InvoiceStatus } from '../lib/types';
 
 export function InvoicesPage() {
@@ -102,18 +104,47 @@ export function InvoicesPage() {
             Convert approved billable timesheets into client invoices (single or concurrent multi-client batch)
           </p>
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as InvoiceStatus | '')}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-        >
-          <option value="">All Statuses</option>
-          <option value="DRAFT">DRAFT</option>
-          <option value="SENT">SENT</option>
-          <option value="PARTIALLY_PAID">PARTIALLY_PAID</option>
-          <option value="PAID">PAID</option>
-          <option value="OVERDUE">OVERDUE</option>
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={invoices.length === 0}
+            onClick={() =>
+              exportToCsv(
+                `openorg-invoices-${today}.csv`,
+                ['Invoice #', 'Client', 'Period Start', 'Period End', 'Issue Date', 'Due Date', 'Currency', 'Total', 'Paid', 'Balance Due', 'Status'],
+                invoices.map((inv) => [
+                  inv.invoiceNumber,
+                  inv.clientName,
+                  inv.periodStart,
+                  inv.periodEnd,
+                  inv.issueDate,
+                  inv.dueDate,
+                  inv.currency,
+                  inv.totalAmount,
+                  inv.amountPaid,
+                  inv.balanceDue,
+                  inv.status,
+                ]),
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as InvoiceStatus | '')}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+          >
+            <option value="">All Statuses</option>
+            <option value="DRAFT">DRAFT</option>
+            <option value="SENT">SENT</option>
+            <option value="PARTIALLY_PAID">PARTIALLY_PAID</option>
+            <option value="PAID">PAID</option>
+            <option value="OVERDUE">OVERDUE</option>
+          </select>
+        </div>
       </div>
 
       {error && (

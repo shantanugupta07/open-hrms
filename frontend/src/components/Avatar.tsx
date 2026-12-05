@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { API_ORIGIN } from '../lib/api';
 
 const PALETTE = [
-  'bg-indigo-600',
-  'bg-emerald-600',
-  'bg-amber-600',
-  'bg-rose-600',
-  'bg-sky-600',
-  'bg-violet-600',
-  'bg-teal-600',
+  'bg-[#1B4D3E]',
+  'bg-[#C45D3E]',
+  'bg-[#9A6B2F]',
+  'bg-[#4A5D4E]',
+  'bg-[#7D4E57]',
+  'bg-[#3B596A]',
+  'bg-[#6E563F]',
 ];
 
 function getInitials(name: string): string {
