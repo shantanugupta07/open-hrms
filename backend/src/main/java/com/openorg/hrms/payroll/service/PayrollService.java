@@ -18,7 +18,9 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.context.event.EventListener;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -58,6 +60,22 @@ public class PayrollService {
     @Transactional(readOnly = true)
     public List<SalaryStructure> findActiveStructures() {
         return salaryStructureRepository.findByActiveTrue();
+    }
+
+    /**
+     * Cross-module read-only lookup returning each employee's active monthly gross salary
+     * (base + housing + transport + other allowances) for delivery cost & profitability analytics.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, BigDecimal> getActiveMonthlyGrossByEmployeeId() {
+        return salaryStructureRepository.findByActiveTrue().stream()
+                .collect(Collectors.toMap(
+                        s -> s.getEmployee().getId(),
+                        s -> nonNull(s.getBaseSalary())
+                                .add(nonNull(s.getHousingAllowance()))
+                                .add(nonNull(s.getTransportAllowance()))
+                                .add(nonNull(s.getOtherAllowances())),
+                        (existing, replacement) -> replacement));
     }
 
     @Transactional

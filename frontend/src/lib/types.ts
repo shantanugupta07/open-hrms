@@ -369,6 +369,55 @@ export interface BillingAnalyticsOverview {
   }[];
 }
 
+export type MarginHealthStatus = 'HEALTHY' | 'WATCH' | 'AT_RISK' | 'INTERNAL';
+
+export interface ProjectProfitability {
+  projectId: string;
+  projectCode: string;
+  projectName: string;
+  clientId: string;
+  clientName: string;
+  projectType: string;
+  billableHours: number;
+  nonBillableHours: number;
+  accruedRevenue: number;
+  invoicedAmount: number;
+  deliveryCost: number;
+  grossProfit: number;
+  grossMarginPercent: number;
+  effectiveHourlyRate: number;
+  healthStatus: MarginHealthStatus;
+}
+
+export interface ClientProfitability {
+  clientId: string;
+  clientCode: string;
+  clientName: string;
+  currency: string;
+  projectCount: number;
+  billableHours: number;
+  accruedRevenue: number;
+  invoicedAmount: number;
+  deliveryCost: number;
+  grossProfit: number;
+  grossMarginPercent: number;
+  healthStatus: MarginHealthStatus;
+}
+
+export interface ProfitabilityOverview {
+  from: string;
+  to: string;
+  monthlyWorkHoursBasis: number;
+  totalAccruedRevenue: number;
+  totalInvoicedAmount: number;
+  totalDeliveryCost: number;
+  totalGrossProfit: number;
+  blendedMarginPercent: number;
+  missingSalaryStructureCount: number;
+  projects: ProjectProfitability[];
+  clients: ClientProfitability[];
+}
+
 export type PayslipStatus = 'GENERATED' | 'PAID';
 
 export interface SalaryStructure {

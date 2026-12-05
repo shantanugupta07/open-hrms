@@ -24,6 +24,7 @@ import type {
   OrgTreeNode,
   Payslip,
   PayslipBatchItemResult,
+  ProfitabilityOverview,
   Project,
   ProjectAllocation,
   ProjectStatus,
@@ -447,6 +448,13 @@ export const recordInvoicePayment = (
 export const fetchBillingAnalytics = (from?: string, to?: string) =>
   api
     .get<BillingAnalyticsOverview>('/analytics/overview', {
+      params: { ...(from ? { from } : {}), ...(to ? { to } : {}) },
+    })
+    .then((r) => r.data);
+
+export const fetchProfitabilityAnalytics = (from?: string, to?: string) =>
+  api
+    .get<ProfitabilityOverview>('/analytics/profitability', {
       params: { ...(from ? { from } : {}), ...(to ? { to } : {}) },
     })
     .then((r) => r.data);

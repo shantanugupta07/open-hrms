@@ -230,5 +230,19 @@ class OpenOrgIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)));
+
+        // 11. Real-Time Project & Client Profitability (403 for EMPLOYEE, 200 for ADMIN with seeded projects)
+        mockMvc.perform(get("/api/v1/analytics/profitability")
+                        .header("Authorization", "Bearer " + empToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/v1/analytics/profitability?from=2026-01-01&to=2026-12-31")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.monthlyWorkHoursBasis").value(160))
+                .andExpect(jsonPath("$.totalAccruedRevenue").isNumber())
+                .andExpect(jsonPath("$.totalDeliveryCost").isNumber())
+                .andExpect(jsonPath("$.projects", hasSize(greaterThanOrEqualTo(2))))
+                .andExpect(jsonPath("$.clients", hasSize(greaterThanOrEqualTo(2))));
     }
 }

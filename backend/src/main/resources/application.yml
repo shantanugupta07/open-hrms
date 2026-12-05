@@ -74,3 +74,5 @@ app:
       core-pool-size: 2
       max-pool-size: 4
       queue-capacity: 50
+  analytics:
+    monthly-work-hours: ${ANALYTICS_MONTHLY_WORK_HOURS:160}
