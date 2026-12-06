@@ -244,5 +244,95 @@ class OpenOrgIntegrationTest {
                 .andExpect(jsonPath("$.totalDeliveryCost").isNumber())
                 .andExpect(jsonPath("$.projects", hasSize(greaterThanOrEqualTo(2))))
                 .andExpect(jsonPath("$.clients", hasSize(greaterThanOrEqualTo(2))));
+
+        // 12. 2-Stage Resignation Workflow (Bob submits -> Manager approves -> HR final approves -> Resigned login blocked)
+        MvcResult bobLogin = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"bob@openorg.com\",\"password\":\"Employee@123\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String bobToken = objectMapper.readTree(bobLogin.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        MvcResult mgrLogin = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"manager@openorg.com\",\"password\":\"Manager@123\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String mgrToken = objectMapper.readTree(mgrLogin.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        MvcResult hrLogin = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"hr@openorg.com\",\"password\":\"Hr@123456\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String hrToken = objectMapper.readTree(hrLogin.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        // Bob submits resignation -> PENDING_MANAGER
+        MvcResult resignRes = mockMvc.perform(post("/api/v1/resignations")
+                        .header("Authorization", "Bearer " + bobToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"requestedLastWorkingDate\":\"2027-01-15\",\"reason\":\"Relocating abroad\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING_MANAGER"))
+                .andReturn();
+        String resignationId = objectMapper.readTree(resignRes.getResponse().getContentAsString())
+                .get("id").asText();
+
+        // HR cannot final-approve before Manager approves
+        mockMvc.perform(post("/api/v1/resignations/" + resignationId + "/hr-approve")
+                        .header("Authorization", "Bearer " + hrToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"comment\":\"Early attempt\"}"))
+                .andExpect(status().isUnprocessableEntity());
+
+        // Manager approves -> PENDING_HR
+        mockMvc.perform(post("/api/v1/resignations/" + resignationId + "/manager-approve")
+                        .header("Authorization", "Bearer " + mgrToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"comment\":\"Knowledge transfer planned\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING_HR"));
+
+        // HR gives final call -> APPROVED, Bob marked RESIGNED & login deactivated
+        mockMvc.perform(post("/api/v1/resignations/" + resignationId + "/hr-approve")
+                        .header("Authorization", "Bearer " + hrToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"finalLastWorkingDate\":\"2027-01-15\",\"comment\":\"All exit formalities done\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        // Bob's subsequent login attempt is blocked with custom resigned message
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"bob@openorg.com\",\"password\":\"Employee@123\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail", containsString("You have left the organization")));
+
+        // 13. Admin-only /api/v1/users, role promotion, self-lockout guard & HR cannot assign ADMIN
+        mockMvc.perform(get("/api/v1/users").header("Authorization", "Bearer " + hrToken))
+                .andExpect(status().isForbidden());
+
+        String adminUserId = authJson.get("user").get("id").asText();
+        mockMvc.perform(put("/api/v1/users/" + adminUserId + "/roles")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roles\":[\"EMPLOYEE\"]}"))
+                .andExpect(status().isUnprocessableEntity());
+
+        mockMvc.perform(put("/api/v1/users/" + aliceUserId + "/roles")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roles\":[\"ADMIN\",\"FINANCE\",\"EMPLOYEE\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles", hasItem("ADMIN")));
+
+        mockMvc.perform(post("/api/v1/employees")
+                        .header("Authorization", "Bearer " + hrToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"employeeCode\":\"EMP-999\",\"firstName\":\"Test\",\"lastName\":\"Cfo\",\"workEmail\":\"cfo@openorg.com\",\"employmentType\":\"FULL_TIME\",\"joinDate\":\"2026-12-06\",\"createUserAccount\":true,\"initialPassword\":\"Cfo@12345\",\"userRoles\":[\"ADMIN\"]}"))
+                .andExpect(status().isForbidden());
     }
 }

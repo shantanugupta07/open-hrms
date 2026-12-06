@@ -6,6 +6,7 @@ import com.openorg.hrms.project.dto.ProjectDtos.*;
 import com.openorg.hrms.project.model.*;
 import com.openorg.hrms.project.repository.ProjectAllocationRepository;
 import com.openorg.hrms.project.repository.ProjectRepository;
+import com.openorg.hrms.shared.event.EmployeeOffboardedEvent;
 import com.openorg.hrms.shared.exception.BusinessRuleException;
 import com.openorg.hrms.shared.exception.ConflictException;
 import com.openorg.hrms.shared.exception.ResourceNotFoundException;
@@ -14,6 +15,7 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,6 +69,17 @@ public class ProjectService {
                 .sorted(Comparator.comparing(a -> a.getProject().getName(), String.CASE_INSENSITIVE_ORDER))
                 .map(MyProjectAllocationResponse::from)
                 .toList();
+    }
+
+    @EventListener
+    @Transactional
+    public void onEmployeeOffboarded(EmployeeOffboardedEvent event) {
+        List<ProjectAllocation> active = allocationRepository.findByEmployeeIdAndActiveTrue(event.getEmployeeId());
+        for (ProjectAllocation alloc : active) {
+            alloc.setActive(false);
+            alloc.setEndDate(event.getExitDate());
+        }
+        allocationRepository.saveAll(active);
     }
 
     @Transactional(readOnly = true)

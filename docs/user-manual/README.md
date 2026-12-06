@@ -9,7 +9,7 @@ Welcome to the official **OpenOrg HRMS** User Manual. OpenOrg is a self-hosted *
 ## Role Guides
 
 Choose the manual that matches your assigned role in OpenOrg:
-
+auth/login
 | Role | Guide | Primary Responsibilities |
 | :--- | :--- | :--- |
 | **ADMIN** | [Administrator Guide](admin-guide.md) | Full system access, user & role provisioning, password resets, org setup, billing, payroll, and profitability analytics. |

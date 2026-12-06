@@ -8,6 +8,7 @@ import com.openorg.hrms.payroll.model.PayslipStatus;
 import com.openorg.hrms.payroll.model.SalaryStructure;
 import com.openorg.hrms.payroll.repository.PayslipRepository;
 import com.openorg.hrms.payroll.repository.SalaryStructureRepository;
+import com.openorg.hrms.shared.event.EmployeeOffboardedEvent;
 import com.openorg.hrms.shared.event.EmployeeSalaryRevisionEvent;
 import com.openorg.hrms.shared.exception.BusinessRuleException;
 import com.openorg.hrms.shared.exception.ConflictException;
@@ -121,6 +122,15 @@ public class PayrollService {
         s.setBaseSalary(nonNull(event.getNewBaseSalary()));
         s.setEffectiveFrom(event.getEffectiveDate());
         salaryStructureRepository.save(s);
+    }
+
+    @EventListener
+    @Transactional
+    public void onEmployeeOffboarded(EmployeeOffboardedEvent event) {
+        salaryStructureRepository.findByEmployeeId(event.getEmployeeId()).ifPresent(s -> {
+            s.setActive(false);
+            salaryStructureRepository.save(s);
+        });
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)

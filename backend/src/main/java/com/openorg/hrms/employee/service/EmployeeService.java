@@ -15,9 +15,11 @@ import com.openorg.hrms.shared.exception.ResourceNotFoundException;
 import com.openorg.hrms.user.dto.CreateUserRequest;
 import com.openorg.hrms.user.model.RoleName;
 import com.openorg.hrms.user.model.User;
+import com.openorg.hrms.user.security.UserPrincipal;
 import com.openorg.hrms.user.service.UserService;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -131,7 +133,13 @@ public class EmployeeService {
     }
 
     @Transactional
-    public EmployeeResponse create(CreateEmployeeRequest request) {
+    public EmployeeResponse create(CreateEmployeeRequest request, UserPrincipal principal) {
+        if (Boolean.TRUE.equals(request.createUserAccount())
+                && request.userRoles() != null
+                && request.userRoles().contains(RoleName.ADMIN)
+                && (principal == null || !principal.getRoleNames().contains("ADMIN"))) {
+            throw new AccessDeniedException("Only an ADMIN can assign the ADMIN role.");
+        }
         return EmployeeResponse.from(createEntity(request));
     }
 

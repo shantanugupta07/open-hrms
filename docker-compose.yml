@@ -4,7 +4,8 @@ services:
     container_name: openorg-hrms-db
     restart: unless-stopped
     mem_limit: 192m
-    # No host port mapping on 5432 so it never conflicts with a local PostgreSQL install.
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-openorg_hrms}
       POSTGRES_USER: ${POSTGRES_USER:-openorg}

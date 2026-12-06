@@ -5,6 +5,7 @@ import com.openorg.hrms.user.dto.AdminResetPasswordRequest;
 import com.openorg.hrms.user.dto.CreateUserRequest;
 import com.openorg.hrms.user.dto.UpdateUserRolesRequest;
 import com.openorg.hrms.user.dto.UserResponse;
+import com.openorg.hrms.user.security.UserPrincipal;
 import com.openorg.hrms.user.service.AuthService;
 import com.openorg.hrms.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -59,14 +61,14 @@ public class UserController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "List all user accounts")
     public List<UserResponse> listUsers() {
         return userService.listUsers();
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get a user account by ID")
     public UserResponse getUser(@PathVariable UUID id) {
         return userService.getById(id);
@@ -74,7 +76,7 @@ public class UserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create a new user account with assigned roles")
     public UserResponse createUser(@Valid @RequestBody CreateUserRequest request) {
         return userService.createUser(request);
@@ -85,8 +87,9 @@ public class UserController {
     @Operation(summary = "Replace roles assigned to a user")
     public UserResponse updateRoles(
             @PathVariable UUID id,
-            @Valid @RequestBody UpdateUserRolesRequest request) {
-        return userService.updateRoles(id, request.roles());
+            @Valid @RequestBody UpdateUserRolesRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return userService.updateRoles(id, request.roles(), principal != null ? principal.getId() : null);
     }
 
     @PatchMapping("/{id}/status")

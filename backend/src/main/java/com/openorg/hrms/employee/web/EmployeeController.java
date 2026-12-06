@@ -71,8 +71,10 @@ public class EmployeeController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
-    public EmployeeResponse create(@Valid @RequestBody CreateEmployeeRequest request) {
-        return employeeService.create(request);
+    public EmployeeResponse create(
+            @Valid @RequestBody CreateEmployeeRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return employeeService.create(request, principal);
     }
 
     @PutMapping("/{id}")

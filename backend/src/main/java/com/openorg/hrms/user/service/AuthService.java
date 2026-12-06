@@ -62,7 +62,11 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password."));
 
         if (!user.isActive()) {
-            throw new DisabledException("User account is deactivated.");
+            if ("RESIGNED".equalsIgnoreCase(user.getDeactivationReason())) {
+                throw new DisabledException(
+                        "You have left the organization. Please contact your HR or Admin for assistance.");
+            }
+            throw new DisabledException("User account is deactivated. Please contact your Admin.");
         }
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid email or password.");
@@ -94,7 +98,20 @@ public class AuthService {
 
         User user = existing.getUser();
         if (!user.isActive()) {
-            throw new DisabledException("User account is deactivated.");
+            existing.setRevokedAt(Instant.now());
+            refreshTokenRepository.save(existing);
+            if ("RESIGNED".equalsIgnoreCase(user.getDeactivationReason())) {
+                throw new DisabledException(
+                        "You have left the organization. Please contact your HR or Admin for assistance.");
+            }
+            throw new DisabledException("User account is deactivated. Please contact your Admin.");
+        }
+        if (!user.isActive()) {
+            if ("RESIGNED".equalsIgnoreCase(user.getDeactivationReason())) {
+                throw new DisabledException(
+                        "You have left the organization. Please contact your HR or Admin for assistance.");
+            }
+            throw new DisabledException("User account is deactivated. Please contact your Admin.");
         }
 
         existing.setRevokedAt(Instant.now());

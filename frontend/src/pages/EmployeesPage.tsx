@@ -691,8 +691,13 @@ export function EmployeesPage() {
                     <option value="MANAGER">MANAGER</option>
                     <option value="HR">HR</option>
                     <option value="FINANCE">FINANCE</option>
-                    <option value="ADMIN">ADMIN</option>
+                    {hasAnyRole('ADMIN') && <option value="ADMIN">ADMIN</option>}
                   </select>
+                  {!hasAnyRole('ADMIN') && (
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      ADMIN rights can be granted later by an Admin in Users &amp; Roles.
+                    </p>
+                  )}
                 </div>
               </div>
             )}

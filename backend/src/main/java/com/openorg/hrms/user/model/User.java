@@ -29,6 +29,9 @@ public class User extends BaseAuditEntity {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "deactivation_reason", length = 60)
+    private String deactivationReason;
+
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
@@ -79,6 +82,14 @@ public class User extends BaseAuditEntity {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public String getDeactivationReason() {
+        return deactivationReason;
+    }
+
+    public void setDeactivationReason(String deactivationReason) {
+        this.deactivationReason = deactivationReason;
     }
 
     public Instant getLastLoginAt() {

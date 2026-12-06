@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Eye, EyeOff, KeyRound, RefreshCw, ShieldAlert, X } from 'lucide-react';
+import { Copy, Eye, EyeOff, KeyRound, RefreshCw, Shield, ShieldAlert, X } from 'lucide-react';
 import { Avatar } from '../components/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -9,6 +9,7 @@ import {
   createUser,
   extractErrorMessage,
   fetchUsers,
+  updateUserRoles,
   updateUserStatus,
 } from '../lib/api';
 import type { RoleName, User } from '../lib/types';
@@ -30,7 +31,7 @@ function generateStrongPassword(): string {
 }
 
 export function UsersPage() {
-  const { hasAnyRole } = useAuth();
+  const { user: currentUser, hasAnyRole } = useAuth();
   const { notify } = useToast();
   const isAdmin = hasAnyRole('ADMIN');
   const queryClient = useQueryClient();
@@ -40,6 +41,10 @@ export function UsersPage() {
   const [password, setPassword] = useState('');
   const [selectedRoles, setSelectedRoles] = useState<RoleName[]>(['EMPLOYEE']);
   const [error, setError] = useState<string | null>(null);
+
+  // Edit roles modal state
+  const [rolesTarget, setRolesTarget] = useState<User | null>(null);
+  const [editingRoles, setEditingRoles] = useState<RoleName[]>([]);
 
   // Admin password reset modal state
   const [resetTarget, setResetTarget] = useState<User | null>(null);
@@ -75,6 +80,17 @@ export function UsersPage() {
     onError: (err) => setError(extractErrorMessage(err)),
   });
 
+  const updateRolesMutation = useMutation({
+    mutationFn: ({ id, roles }: { id: string; roles: RoleName[] }) => updateUserRoles(id, roles),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      notify(`Updated roles for ${updated.fullName}.`);
+      setRolesTarget(null);
+      setEditingRoles([]);
+    },
+    onError: (err) => notify(extractErrorMessage(err), 'error'),
+  });
+
   const resetPasswordMutation = useMutation({
     mutationFn: ({ id, pw }: { id: string; pw: string }) => adminResetUserPassword(id, pw),
     onSuccess: () => {
@@ -100,6 +116,30 @@ export function UsersPage() {
       return;
     }
     createMutation.mutate({ email, fullName, password, roles: selectedRoles });
+  }
+
+  function openRolesModal(target: User) {
+    setRolesTarget(target);
+    setEditingRoles([...target.roles]);
+  }
+
+  function toggleEditingRole(role: RoleName) {
+    if (rolesTarget?.id === currentUser?.id && role === 'ADMIN') {
+      return;
+    }
+    setEditingRoles((prev) =>
+      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role],
+    );
+  }
+
+  function handleSaveRoles(e: FormEvent) {
+    e.preventDefault();
+    if (!rolesTarget) return;
+    if (editingRoles.length === 0) {
+      notify('Select at least one role.', 'error');
+      return;
+    }
+    updateRolesMutation.mutate({ id: rolesTarget.id, roles: editingRoles });
   }
 
   function openResetModal(target: User) {
@@ -196,6 +236,15 @@ export function UsersPage() {
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
+                          onClick={() => openRolesModal(u)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:underline"
+                          title="Edit roles"
+                        >
+                          <Shield className="h-3.5 w-3.5" />
+                          Edit Roles
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => openResetModal(u)}
                           className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 hover:text-indigo-700"
                           title="Reset password"
@@ -220,7 +269,12 @@ export function UsersPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-semibold text-slate-900">Create User Account</h2>
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Create System Account</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              For non-employee / admin logins. Use Employee Directory to onboard regular staff.
+            </p>
+          </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Full Name *</label>
             <input
@@ -283,6 +337,86 @@ export function UsersPage() {
           </button>
         </form>
       </div>
+
+      {/* Edit Roles Modal */}
+      {rolesTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[1px]"
+          onClick={() => setRolesTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Edit User Roles</h2>
+                <p className="text-xs text-slate-500">
+                  {rolesTarget.fullName} ({rolesTarget.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRolesTarget(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveRoles} className="mt-4 space-y-4">
+              <div>
+                <label className="mb-2 block text-xs font-medium text-slate-700">
+                  Assigned Roles (select one or more)
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {ALL_ROLES.map((r) => {
+                    const active = editingRoles.includes(r);
+                    const lockedSelfAdmin = rolesTarget.id === currentUser?.id && r === 'ADMIN';
+                    return (
+                      <button
+                        key={r}
+                        type="button"
+                        disabled={lockedSelfAdmin}
+                        onClick={() => toggleEditingRole(r)}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? 'border-indigo-600 bg-indigo-600 text-white'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        } ${lockedSelfAdmin ? 'cursor-not-allowed opacity-70' : ''}`}
+                      >
+                        {r}
+                      </button>
+                    );
+                  })}
+                </div>
+                {rolesTarget.id === currentUser?.id && (
+                  <p className="mt-2 text-[11px] text-slate-500">
+                    Your own ADMIN role is locked to prevent accidental self-lockout.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRolesTarget(null)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={updateRolesMutation.isPending}
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                >
+                  {updateRolesMutation.isPending ? 'Saving…' : 'Save Roles'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Admin Reset Password Modal */}
       {resetTarget && (

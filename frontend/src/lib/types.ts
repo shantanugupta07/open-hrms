@@ -461,3 +461,33 @@ export interface PayslipBatchItemResult {
   netPay: number | null;
   message: string;
 }
+
+export type ResignationStatus =
+  | 'PENDING_MANAGER'
+  | 'PENDING_HR'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'WITHDRAWN';
+
+export interface ResignationRecord {
+  id: string;
+  employeeId: string;
+  employeeCode: string;
+  employeeName: string;
+  workEmail: string;
+  departmentName: string | null;
+  designationTitle: string | null;
+  reportingManagerId: string | null;
+  reportingManagerName: string | null;
+  requestedLastWorkingDate: string;
+  finalLastWorkingDate: string | null;
+  reason: string;
+  status: ResignationStatus;
+  managerReviewerName: string | null;
+  managerComment: string | null;
+  managerReviewedAt: string | null;
+  hrReviewerName: string | null;
+  hrComment: string | null;
+  hrReviewedAt: string | null;
+  createdAt: string;
+}

@@ -26,13 +26,20 @@ import {
   Settings,
   Shield,
   Sun,
+  UserMinus,
   Users,
   Wallet,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { API_ORIGIN, fetchMyPayslips, fetchTeamLeaves, fetchTeamTimesheets } from '../lib/api';
+import {
+  API_ORIGIN,
+  fetchMyPayslips,
+  fetchResignationQueue,
+  fetchTeamLeaves,
+  fetchTeamTimesheets,
+} from '../lib/api';
 import { Avatar } from './Avatar';
 import { BrandMark } from './BrandMark';
 import { CommandPalette } from './CommandPalette';
@@ -46,8 +53,10 @@ const ROUTE_BREADCRUMBS: Record<string, { section: string; label: string }> = {
   '/timesheets': { section: 'Workspace', label: 'My Timesheets' },
   '/payroll': { section: 'Workspace', label: 'Payroll & Payslips' },
   '/my-projects': { section: 'Workspace', label: 'My Projects' },
+  '/resignation': { section: 'Workspace', label: 'Resignation' },
   '/settings': { section: 'Account', label: 'Profile & Settings' },
   '/approvals': { section: 'Operations', label: 'Leave Approvals' },
+  '/resignation-approvals': { section: 'Operations', label: 'Resignation Approvals' },
   '/timesheet-approvals': { section: 'Operations', label: 'Timesheet Approvals' },
   '/projects': { section: 'Operations', label: 'Clients & Projects' },
   '/invoices': { section: 'Operations', label: 'Billing & Invoices' },
@@ -103,6 +112,21 @@ export function Layout() {
     staleTime: 60_000,
   });
 
+  const { data: resignationQueue = [] } = useQuery({
+    queryKey: ['resignation-queue'],
+    queryFn: fetchResignationQueue,
+    enabled: canApproveLeaves,
+    staleTime: 30_000,
+  });
+
+  const isHrOrAdmin = hasAnyRole('ADMIN', 'HR');
+  const isManagerOrAdmin = hasAnyRole('ADMIN', 'MANAGER');
+  const pendingResignationCount = resignationQueue.filter(
+    (r) =>
+      (r.status === 'PENDING_MANAGER' && isManagerOrAdmin) ||
+      (r.status === 'PENDING_HR' && isHrOrAdmin),
+  ).length;
+
   const pendingLeaveCount = teamLeaves.filter((l) => l.status === 'PENDING').length;
   const pendingTimesheetCount = teamTimesheets.length;
   const latestPayslip = myPayslips[0];
@@ -127,6 +151,15 @@ export function Layout() {
         tone: 'bg-[#C99738]',
       });
     }
+    if (canApproveLeaves && pendingResignationCount > 0) {
+      items.push({
+        id: 'resignations',
+        title: `${pendingResignationCount} ${pendingResignationCount === 1 ? 'Resignation' : 'Resignations'} Awaiting Action`,
+        detail: 'Review and process 2-stage exit requests',
+        to: '/resignation-approvals',
+        tone: 'bg-[#C45D3E]',
+      });
+    }
     if (latestPayslip) {
       items.push({
         id: `payslip-${latestPayslip.id}`,
@@ -140,7 +173,7 @@ export function Layout() {
   }, [canApproveLeaves, canApproveTimesheets, pendingLeaveCount, pendingTimesheetCount, latestPayslip]);
 
   const unreadActionCount =
-    (canApproveLeaves ? pendingLeaveCount : 0) +
+    (canApproveLeaves ? pendingLeaveCount + pendingResignationCount : 0) +
     (canApproveTimesheets ? pendingTimesheetCount : 0);
 
   const breadcrumb = useMemo(() => {
@@ -214,6 +247,7 @@ export function Layout() {
           badge: 0,
         },
         { to: '/my-projects', label: 'My Projects', icon: Briefcase, end: false, visible: true, badge: 0 },
+        { to: '/resignation', label: 'Resignation', icon: UserMinus, end: false, visible: true, badge: 0 },
       ],
     },
     {
@@ -226,6 +260,14 @@ export function Layout() {
           end: false,
           visible: canApproveLeaves,
           badge: pendingLeaveCount,
+        },
+        {
+          to: '/resignation-approvals',
+          label: 'Resignations',
+          icon: UserMinus,
+          end: false,
+          visible: canApproveLeaves,
+          badge: pendingResignationCount,
         },
         {
           to: '/timesheet-approvals',
@@ -267,7 +309,7 @@ export function Layout() {
         { to: '/employees', label: 'Employee Directory', icon: Users, end: false, visible: isStaffManager, badge: 0 },
         { to: '/departments', label: 'Departments', icon: Building2, end: false, visible: isStaffManager, badge: 0 },
         { to: '/org-tree', label: 'Org Hierarchy', icon: Network, end: false, visible: isStaffManager, badge: 0 },
-        { to: '/users', label: 'Users & Roles', icon: Shield, end: false, visible: hasAnyRole('ADMIN', 'HR'), badge: 0 },
+        { to: '/users', label: 'Users & Roles', icon: Shield, end: false, visible: hasAnyRole('ADMIN'), badge: 0 },
       ],
     },
   ];

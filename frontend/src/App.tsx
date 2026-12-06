@@ -19,6 +19,8 @@ import { MyProjectsPage } from './pages/MyProjectsPage';
 import { OrgTreePage } from './pages/OrgTreePage';
 import { PayrollPage } from './pages/PayrollPage';
 import { ProjectsPage } from './pages/ProjectsPage';
+import { ResignationApprovalsPage } from './pages/ResignationApprovalsPage';
+import { ResignationPage } from './pages/ResignationPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimesheetApprovalsPage } from './pages/TimesheetApprovalsPage';
 import { TimesheetsPage } from './pages/TimesheetsPage';
@@ -64,12 +66,17 @@ export default function App() {
             <Route path="/timesheets" element={<TimesheetsPage />} />
             <Route path="/payroll" element={<PayrollPage />} />
             <Route path="/my-projects" element={<MyProjectsPage />} />
+            <Route path="/resignation" element={<ResignationPage />} />
             <Route path="/settings" element={<SettingsPage />} />
 
             {/* Manager / HR / Finance / Admin Routes */}
             <Route
               path="/approvals"
               element={<RoleGuard roles={['ADMIN', 'HR', 'MANAGER']}><ApprovalsPage /></RoleGuard>}
+            />
+            <Route
+              path="/resignation-approvals"
+              element={<RoleGuard roles={['ADMIN', 'HR', 'MANAGER']}><ResignationApprovalsPage /></RoleGuard>}
             />
             <Route
               path="/timesheet-approvals"
@@ -109,7 +116,7 @@ export default function App() {
             />
             <Route
               path="/users"
-              element={<RoleGuard roles={['ADMIN', 'HR']}><UsersPage /></RoleGuard>}
+              element={<RoleGuard roles={['ADMIN']}><UsersPage /></RoleGuard>}
             />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,5 +1,6 @@
 package com.openorg.hrms.user.service;
 
+import com.openorg.hrms.shared.exception.BusinessRuleException;
 import com.openorg.hrms.shared.exception.ConflictException;
 import com.openorg.hrms.shared.exception.ResourceNotFoundException;
 import com.openorg.hrms.user.dto.CreateUserRequest;
@@ -92,7 +93,10 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse updateRoles(UUID userId, Set<RoleName> roles) {
+    public UserResponse updateRoles(UUID userId, Set<RoleName> roles, UUID actorUserId) {
+        if (actorUserId != null && actorUserId.equals(userId) && !roles.contains(RoleName.ADMIN)) {
+            throw new BusinessRuleException("You cannot remove your own ADMIN role.");
+        }
         User user = findEntityById(userId);
         user.setRoles(resolveRoles(roles));
         return UserResponse.from(userRepository.save(user));
@@ -102,7 +106,23 @@ public class UserService {
     public UserResponse setActiveStatus(UUID userId, boolean active) {
         User user = findEntityById(userId);
         user.setActive(active);
+        if (active) {
+            user.setDeactivationReason(null);
+        } else {
+            user.setDeactivationReason("ADMIN_DISABLED");
+            refreshTokenRepository.revokeAllActiveByUserId(user.getId(), Instant.now());
+        }
         return UserResponse.from(userRepository.save(user));
+    }
+
+    @Transactional
+    public void deactivateForResignation(UUID userId) {
+        User user = findEntityById(userId);
+        user.setActive(false);
+        user.setDeactivationReason("RESIGNED");
+        userRepository.save(user);
+        refreshTokenRepository.revokeAllActiveByUserId(user.getId(), Instant.now());
+        log.info("Deactivated user '{}' and revoked active sessions due to approved resignation.", user.getEmail());
     }
 
     @Transactional

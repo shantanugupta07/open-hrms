@@ -29,6 +29,7 @@ import type {
   ProjectAllocation,
   ProjectStatus,
   ProjectType,
+  ResignationRecord,
   RoleName,
   SalaryStructure,
   SystemInfo,
@@ -177,6 +178,9 @@ export const createUser = (payload: {
 }) => api.post<User>('/users', payload).then((r) => r.data);
 export const updateUserStatus = (id: string, active: boolean) =>
   api.patch<User>(`/users/${id}/status`, null, { params: { active } }).then((r) => r.data);
+
+export const updateUserRoles = (id: string, roles: RoleName[]) =>
+  api.put<User>(`/users/${id}/roles`, { roles }).then((r) => r.data);
 
 export const adminResetUserPassword = (id: string, newPassword: string) =>
   api.post(`/users/${id}/reset-password`, { newPassword }).then(() => undefined);
@@ -489,3 +493,30 @@ export const markPayslipPaid = (id: string) =>
 
 export const fetchPayslipHtml = (id: string) =>
   api.get<string>(`/payroll/payslips/${id}/html`, { responseType: 'text' }).then((r) => r.data);
+
+// Resignation & 2-Stage Offboarding
+export const submitResignation = (payload: { requestedLastWorkingDate: string; reason: string }) =>
+  api.post<ResignationRecord>('/resignations', payload).then((r) => r.data);
+
+export const fetchMyResignations = () =>
+  api.get<ResignationRecord[]>('/resignations/my').then((r) => r.data);
+
+export const withdrawResignation = (id: string) =>
+  api.post<ResignationRecord>(`/resignations/${id}/withdraw`).then((r) => r.data);
+
+export const fetchResignationQueue = () =>
+  api.get<ResignationRecord[]>('/resignations/queue').then((r) => r.data);
+
+export const managerApproveResignation = (id: string, comment?: string) =>
+  api.post<ResignationRecord>(`/resignations/${id}/manager-approve`, { comment }).then((r) => r.data);
+
+export const managerRejectResignation = (id: string, comment?: string) =>
+  api.post<ResignationRecord>(`/resignations/${id}/manager-reject`, { comment }).then((r) => r.data);
+
+export const hrApproveResignation = (
+  id: string,
+  payload?: { finalLastWorkingDate?: string; comment?: string },
+) => api.post<ResignationRecord>(`/resignations/${id}/hr-approve`, payload ?? {}).then((r) => r.data);
+
+export const hrRejectResignation = (id: string, comment?: string) =>
+  api.post<ResignationRecord>(`/resignations/${id}/hr-reject`, { comment }).then((r) => r.data);
