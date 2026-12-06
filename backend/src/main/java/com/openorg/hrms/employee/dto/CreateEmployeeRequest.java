@@ -46,5 +46,26 @@ public record CreateEmployeeRequest(
         Boolean createUserAccount,
         @Size(min = 8, max = 100)
         String initialPassword,
-        Set<RoleName> userRoles) {
+        Set<RoleName> userRoles,
+        Boolean sendWelcomeEmail) {
+
+    public CreateEmployeeRequest(
+            String employeeCode,
+            String firstName,
+            String lastName,
+            String workEmail,
+            String phone,
+            UUID departmentId,
+            UUID designationId,
+            UUID reportingManagerId,
+            EmploymentType employmentType,
+            LocalDate joinDate,
+            UUID userId,
+            Boolean createUserAccount,
+            String initialPassword,
+            Set<RoleName> userRoles) {
+        this(employeeCode, firstName, lastName, workEmail, phone, departmentId, designationId,
+                reportingManagerId, employmentType, joinDate, userId, createUserAccount,
+                initialPassword, userRoles, Boolean.TRUE);
+    }
 }

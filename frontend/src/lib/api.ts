@@ -248,6 +248,7 @@ export const createEmployee = (payload: {
   createUserAccount?: boolean;
   initialPassword?: string;
   userRoles?: RoleName[];
+  sendWelcomeEmail?: boolean;
 }) => api.post<Employee>('/employees', payload).then((r) => r.data);
 
 export const updateEmployee = (

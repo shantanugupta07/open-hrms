@@ -1,6 +1,22 @@
 spring:
   application:
     name: openorg-hrms
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
+  mail:
+    host: ${SMTP_HOST:smtp.gmail.com}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/openorg_hrms}
     username: ${SPRING_DATASOURCE_USERNAME:openorg}
@@ -76,3 +92,7 @@ app:
       queue-capacity: 50
   analytics:
     monthly-work-hours: ${ANALYTICS_MONTHLY_WORK_HOURS:160}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:}
+    public-url: ${APP_PUBLIC_URL:http://localhost:3010}

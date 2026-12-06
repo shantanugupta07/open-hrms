@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 class EmployeeServiceTest {
 
-    private final EmployeeService service = new EmployeeService(null, null, null, null);
+    private final EmployeeService service = new EmployeeService(null, null, null, null, null);
 
     @Test
     void validateNoManagerCycleRejectsSelfAssignment() {

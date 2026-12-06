@@ -83,8 +83,18 @@ export function EmployeesPage() {
   const [employmentType, setEmploymentType] = useState<EmploymentType>('FULL_TIME');
   const [joinDate, setJoinDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [createUserAccount, setCreateUserAccount] = useState(true);
+  const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
   const [initialPassword, setInitialPassword] = useState('Welcome@123');
   const [role, setRole] = useState<RoleName>('EMPLOYEE');
+
+  function generateTempPassword() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%';
+    let pw = 'Org@';
+    for (let i = 0; i < 8; i++) {
+      pw += chars[Math.floor(Math.random() * chars.length)];
+    }
+    setInitialPassword(pw);
+  }
 
   const { data: employees = [], isLoading } = useQuery({
     queryKey: ['employees', q, departmentId, status],
@@ -132,7 +142,11 @@ export function EmployeesPage() {
       setLastName('');
       setWorkEmail('');
       setPhone('');
-      notify(`${created.fullName} onboarded as ${created.employeeCode}.`);
+      notify(
+        createUserAccount && sendWelcomeEmail
+          ? `${created.fullName} onboarded (${created.employeeCode}). Welcome email queued for ${created.workEmail}.`
+          : `${created.fullName} onboarded as ${created.employeeCode}.`,
+      );
     },
     onError: (err) => setError(extractErrorMessage(err)),
   });
@@ -153,6 +167,7 @@ export function EmployeesPage() {
       createUserAccount,
       initialPassword: createUserAccount ? initialPassword : undefined,
       userRoles: createUserAccount ? [role] : undefined,
+      sendWelcomeEmail: createUserAccount ? sendWelcomeEmail : false,
     });
   }
 
@@ -665,40 +680,59 @@ export function EmployeesPage() {
               Also create a login account for this employee
             </label>
             {createUserAccount && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Initial Password
-                  </label>
+              <div className="mt-3 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label className="block text-xs font-medium text-slate-700">
+                        Initial Password
+                      </label>
+                      <button
+                        type="button"
+                        onClick={generateTempPassword}
+                        className="text-[11px] font-semibold text-indigo-600 hover:underline"
+                      >
+                        Generate
+                      </button>
+                    </div>
+                    <input
+                      required
+                      minLength={8}
+                      value={initialPassword}
+                      onChange={(e) => setInitialPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                      Primary Role
+                    </label>
+                    <select
+                      value={role}
+                      onChange={(e) => setRole(e.target.value as RoleName)}
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                    >
+                      <option value="EMPLOYEE">EMPLOYEE</option>
+                      <option value="MANAGER">MANAGER</option>
+                      <option value="HR">HR</option>
+                      <option value="FINANCE">FINANCE</option>
+                      {hasAnyRole('ADMIN') && <option value="ADMIN">ADMIN</option>}
+                    </select>
+                    {!hasAnyRole('ADMIN') && (
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        ADMIN rights can be granted later by an Admin in Users &amp; Roles.
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
                   <input
-                    required
-                    minLength={8}
-                    value={initialPassword}
-                    onChange={(e) => setInitialPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                    type="checkbox"
+                    checked={sendWelcomeEmail}
+                    onChange={(e) => setSendWelcomeEmail(e.target.checked)}
                   />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Primary Role
-                  </label>
-                  <select
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as RoleName)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
-                  >
-                    <option value="EMPLOYEE">EMPLOYEE</option>
-                    <option value="MANAGER">MANAGER</option>
-                    <option value="HR">HR</option>
-                    <option value="FINANCE">FINANCE</option>
-                    {hasAnyRole('ADMIN') && <option value="ADMIN">ADMIN</option>}
-                  </select>
-                  {!hasAnyRole('ADMIN') && (
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      ADMIN rights can be granted later by an Admin in Users &amp; Roles.
-                    </p>
-                  )}
-                </div>
+                  Send welcome email with login credentials to work email
+                </label>
               </div>
             )}
           </div>

@@ -30,6 +30,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @TestPropertySource(properties = {
         "app.seed-demo-data=true",
+        "app.mail.enabled=false",
         "app.security.jwt.secret=integration-test-jwt-secret-key-256-bit-minimum"
 })
 class OpenOrgIntegrationTest {

@@ -9,6 +9,7 @@ import com.openorg.hrms.employee.dto.UpdateEmployeeRequest;
 import com.openorg.hrms.employee.model.Employee;
 import com.openorg.hrms.employee.model.EmploymentStatus;
 import com.openorg.hrms.employee.repository.EmployeeRepository;
+import com.openorg.hrms.shared.event.EmployeeOnboardedEvent;
 import com.openorg.hrms.shared.exception.BusinessRuleException;
 import com.openorg.hrms.shared.exception.ConflictException;
 import com.openorg.hrms.shared.exception.ResourceNotFoundException;
@@ -19,6 +20,7 @@ import com.openorg.hrms.user.security.UserPrincipal;
 import com.openorg.hrms.user.service.UserService;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,16 +32,19 @@ public class EmployeeService {
     private final DepartmentService departmentService;
     private final DesignationService designationService;
     private final UserService userService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public EmployeeService(
             EmployeeRepository employeeRepository,
             DepartmentService departmentService,
             DesignationService designationService,
-            UserService userService) {
+            UserService userService,
+            ApplicationEventPublisher eventPublisher) {
         this.employeeRepository = employeeRepository;
         this.departmentService = departmentService;
         this.designationService = designationService;
         this.userService = userService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -140,7 +145,27 @@ public class EmployeeService {
                 && (principal == null || !principal.getRoleNames().contains("ADMIN"))) {
             throw new AccessDeniedException("Only an ADMIN can assign the ADMIN role.");
         }
-        return EmployeeResponse.from(createEntity(request));
+        Employee saved = createEntity(request);
+
+        boolean shouldSendEmail = Boolean.TRUE.equals(request.createUserAccount())
+                && !Boolean.FALSE.equals(request.sendWelcomeEmail())
+                && request.initialPassword() != null
+                && !request.initialPassword().isBlank()
+                && eventPublisher != null;
+
+        if (shouldSendEmail) {
+            Set<String> roleNames = (request.userRoles() != null && !request.userRoles().isEmpty())
+                    ? request.userRoles().stream().map(Enum::name).collect(Collectors.toCollection(LinkedHashSet::new))
+                    : Set.of(RoleName.EMPLOYEE.name());
+            eventPublisher.publishEvent(new EmployeeOnboardedEvent(
+                    saved.getEmployeeCode(),
+                    saved.getFullName(),
+                    saved.getWorkEmail(),
+                    request.initialPassword(),
+                    roleNames));
+        }
+
+        return EmployeeResponse.from(saved);
     }
 
     @Transactional
